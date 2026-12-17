@@ -91,8 +91,8 @@ app.post("/api/start", limit("start", 30), wrap(async (req, res) => {
   res.json({ url });
 }));
 
-// Every Linkvertise link must use https://YOUR-SITE/done as its destination.
-app.get("/done", limit("done", 30), wrap(async (req, res) => {
+// Link destinations: https://YOUR-SITE/done/1, /done/2 and /done/3 (Linkvertise needs a different one per link).
+app.get(["/done", "/done/:n"], limit("done", 30), wrap(async (req, res) => {
   const cid = readCookie(req, "cb_cid");
   const [c] = validCid(cid) ? await sql`select active_tier from clients where cid = ${cid}` : [];
   if (!c?.active_tier) return res.redirect("/?e=session");
