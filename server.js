@@ -1,0 +1,141 @@
+import express from "express";
+import postgres from "postgres";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { randomBytes, randomInt } from "node:crypto";
+
+const env = process.env;
+if (!env.DATABASE_URL) throw new Error("DATABASE_URL is not set.");
+const LINKS = (env.LINKVERTISE_LINKS || "").split(",").map((s) => s.trim()).filter(Boolean);
+const TOKEN = env.LINKVERTISE_TOKEN || "";
+const VIDEO = env.VIDEO_URL || "https://www.youtube.com/";
+const VERIFY = env.LINKVERTISE_VERIFY_URL || "https://publisher.linkvertise.com/api/v1/anti_bypassing";
+const TIERS = { 24: 3, 12: 2, 6: 1 }; // key hours -> checkpoints required
+
+const sql = postgres(env.DATABASE_URL, { ssl: "prefer", max: 5, onnotice: () => {} });
+await sql`create table if not exists clients (cid text primary key, active_tier int)`;
+await sql`create table if not exists progress (cid text not null, tier int not null, done int not null default 0, key text, primary key (cid, tier))`;
+await sql`create table if not exists keys (key text primary key, hours int not null, created_at timestamptz not null default now(), expires_at timestamptz not null)`;
+await sql`create table if not exists used_hashes (hash text primary key, used_at timestamptz not null default now())`;
+
+/* ───────── helpers ───────── */
+const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O/1/I, so keys are easy to type
+const part = () => Array.from({ length: 3 }, () => ALPHABET[randomInt(ALPHABET.length)]).join("");
+const makeKey = () => `CKBY-${part()}-${part()}`;
+const KEY_RE = /^CKBY-[A-Z0-9]{3}-[A-Z0-9]{3}$/;
+
+const readCookie = (req, name) => (req.headers.cookie || "").split(";").map((c) => c.trim().split("=")).find(([k]) => k === name)?.[1];
+const validCid = (c) => /^[a-f0-9]{48}$/.test(c || "");
+function client(req, res) {
+  let cid = readCookie(req, "cb_cid");
+  if (!validCid(cid)) {
+    cid = randomBytes(24).toString("hex");
+    res.cookie("cb_cid", cid, { httpOnly: true, secure: req.secure, sameSite: "lax", maxAge: 365 * 864e5, path: "/" });
+  }
+  return cid;
+}
+
+const hits = new Map();
+const limit = (name, max) => (req, res, next) => {
+  const k = name + req.ip, now = Date.now(), e = hits.get(k);
+  if (!e || now > e.reset) { hits.set(k, { n: 1, reset: now + 60000 }); return next(); }
+  if (++e.n > max) return res.status(429).json({ error: "Too many requests. Try again in a minute." });
+  next();
+};
+setInterval(() => { const now = Date.now(); for (const [k, e] of hits) if (now > e.reset) hits.delete(k); }, 60000).unref();
+
+// Linkvertise only keeps the hash for about 10 seconds, so this runs the moment the visitor returns.
+async function hashIsValid(hash) {
+  if (!TOKEN) return false;
+  try {
+    const r = await fetch(`${VERIFY}?token=${encodeURIComponent(TOKEN)}&hash=${encodeURIComponent(hash)}`, { method: "POST", signal: AbortSignal.timeout(8000) });
+    return (await r.text()).trim().replace(/"/g, "").toUpperCase() === "TRUE";
+  } catch { return false; }
+}
+
+async function stateOf(cid, tier) {
+  const [p] = await sql`select done, key from progress where cid = ${cid} and tier = ${tier}`;
+  if (!p) return { done: 0, key: null };
+  if (!p.key) return { done: p.done, key: null };
+  const [k] = await sql`select expires_at from keys where key = ${p.key} and expires_at > now()`;
+  if (!k) { await sql`update progress set done = 0, key = null where cid = ${cid} and tier = ${tier}`; return { done: 0, key: null }; }
+  return { done: p.done, key: p.key, expiresAt: k.expires_at };
+}
+
+/* ───────── app ───────── */
+const app = express();
+app.set("trust proxy", 1);
+app.disable("x-powered-by");
+app.use(express.json({ limit: "2kb" }));
+app.use((req, res, next) => { res.set({ "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY" }); next(); });
+app.use("/api", (req, res, next) => { res.set("Cache-Control", "no-store"); next(); });
+const wrap = (fn) => (req, res, next) => fn(req, res, next).catch(next);
+const tierOf = (v) => (TIERS[Number(v)] ? Number(v) : null);
+
+app.get("/api/state", limit("state", 120), wrap(async (req, res) => {
+  const tier = tierOf(req.query.tier);
+  if (!tier) return res.status(400).json({ error: "Unknown key length." });
+  res.json({ n: TIERS[tier], video: VIDEO, ...(await stateOf(client(req, res), tier)) });
+}));
+
+app.post("/api/start", limit("start", 30), wrap(async (req, res) => {
+  const tier = tierOf(req.body?.tier);
+  if (!tier) return res.status(400).json({ error: "Unknown key length." });
+  const cid = client(req, res);
+  const s = await stateOf(cid, tier);
+  if (s.done >= TIERS[tier]) return res.status(400).json({ error: "All checkpoints are already complete." });
+  const url = LINKS[s.done];
+  if (!url) return res.status(503).json({ error: "This checkpoint isn’t set up yet." });
+  await sql`insert into progress (cid, tier) values (${cid}, ${tier}) on conflict do nothing`;
+  await sql`insert into clients (cid, active_tier) values (${cid}, ${tier}) on conflict (cid) do update set active_tier = excluded.active_tier`;
+  res.json({ url });
+}));
+
+// Every Linkvertise link must use https://YOUR-SITE/done as its destination.
+app.get("/done", limit("done", 30), wrap(async (req, res) => {
+  const cid = readCookie(req, "cb_cid");
+  const [c] = validCid(cid) ? await sql`select active_tier from clients where cid = ${cid}` : [];
+  if (!c?.active_tier) return res.redirect("/?e=session");
+  const tier = c.active_tier, back = `#key-${tier}`;
+  const hash = String(req.query.hash || "");
+  if (!/^[A-Za-z0-9_-]{6,200}$/.test(hash) || !(await hashIsValid(hash))) return res.redirect(`/?e=verify${back}`);
+  const fresh = await sql`insert into used_hashes (hash) values (${hash}) on conflict do nothing returning hash`;
+  if (!fresh.length) return res.redirect(`/?e=verify${back}`);
+  await sql`update progress set done = done + 1 where cid = ${cid} and tier = ${tier} and done < ${TIERS[tier]}`;
+  res.redirect("/" + back);
+}));
+
+app.post("/api/claim", limit("claim", 30), wrap(async (req, res) => {
+  const tier = tierOf(req.body?.tier);
+  if (!tier) return res.status(400).json({ error: "Unknown key length." });
+  const cid = client(req, res);
+  let s = await stateOf(cid, tier);
+  if (s.done < TIERS[tier]) return res.status(403).json({ error: "Finish every checkpoint first." });
+  if (!s.key) {
+    for (let i = 0; i < 8; i++) {
+      const key = makeKey();
+      try { await sql`insert into keys (key, hours, expires_at) values (${key}, ${tier}, now() + make_interval(hours => ${tier}))`; }
+      catch (e) { if (e.code === "23505") continue; throw e; }
+      const [u] = await sql`update progress set key = ${key} where cid = ${cid} and tier = ${tier} and key is null returning key`;
+      if (!u) await sql`delete from keys where key = ${key}`; // two claims at once: keep the first key
+      break;
+    }
+    s = await stateOf(cid, tier);
+  }
+  if (!s.key) return res.status(500).json({ error: "Could not create a key. Try again." });
+  res.json({ key: s.key, expiresAt: s.expiresAt });
+}));
+
+// For your script: GET /api/validate?key=CKBY-ABC-123
+app.get("/api/validate", limit("validate", 60), wrap(async (req, res) => {
+  res.set("Access-Control-Allow-Origin", "*");
+  const key = String(req.query.key || "").trim().toUpperCase();
+  const [k] = KEY_RE.test(key) ? await sql`select hours, expires_at from keys where key = ${key} and expires_at > now()` : [];
+  res.json(k ? { valid: true, hours: k.hours, expiresAt: k.expires_at } : { valid: false });
+}));
+
+app.get("/healthz", (req, res) => res.send("ok"));
+app.use(express.static(path.join(path.dirname(fileURLToPath(import.meta.url)), "public")));
+app.use((err, req, res, next) => { console.error(err); res.status(500).json({ error: "Something went wrong." }); });
+
+app.listen(Number(env.PORT) || 3000, "0.0.0.0", () => console.log("Key system running"));
