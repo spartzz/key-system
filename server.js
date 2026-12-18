@@ -50,7 +50,10 @@ async function checkHash(hash) {
   try {
     const r = await fetch(`${VERIFY}?token=${encodeURIComponent(TOKEN)}&hash=${encodeURIComponent(hash)}`, { method: "POST", signal: AbortSignal.timeout(8000) });
     const text = (await r.text()).trim();
-    return { ok: text.replace(/"/g, "").toUpperCase() === "TRUE", why: `Linkvertise answered HTTP ${r.status}: ${text.slice(0, 160)}` };
+    // Linkvertise answers {"status":true} (older docs say plain TRUE), so accept both.
+    let ok = text.replace(/"/g, "").toUpperCase() === "TRUE";
+    try { const j = JSON.parse(text); if (typeof j === "boolean") ok = j; else if (j && typeof j === "object") ok = j.status === true; } catch { /* plain text */ }
+    return { ok: ok && r.ok, why: `Linkvertise answered HTTP ${r.status}: ${text.slice(0, 160)}` };
   } catch (e) { return { ok: false, why: "Could not reach Linkvertise: " + e.message }; }
 }
 
