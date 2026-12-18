@@ -45,12 +45,13 @@ const limit = (name, max) => (req, res, next) => {
 setInterval(() => { const now = Date.now(); for (const [k, e] of hits) if (now > e.reset) hits.delete(k); }, 60000).unref();
 
 // Linkvertise only keeps the hash for about 10 seconds, so this runs the moment the visitor returns.
-async function hashIsValid(hash) {
-  if (!TOKEN) return false;
+async function checkHash(hash) {
+  if (!TOKEN) return { ok: false, why: "LINKVERTISE_TOKEN is not set in Railway Variables" };
   try {
     const r = await fetch(`${VERIFY}?token=${encodeURIComponent(TOKEN)}&hash=${encodeURIComponent(hash)}`, { method: "POST", signal: AbortSignal.timeout(8000) });
-    return (await r.text()).trim().replace(/"/g, "").toUpperCase() === "TRUE";
-  } catch { return false; }
+    const text = (await r.text()).trim();
+    return { ok: text.replace(/"/g, "").toUpperCase() === "TRUE", why: `Linkvertise answered HTTP ${r.status}: ${text.slice(0, 160)}` };
+  } catch (e) { return { ok: false, why: "Could not reach Linkvertise: " + e.message }; }
 }
 
 async function stateOf(cid, tier) {
@@ -98,9 +99,13 @@ app.get(["/done", "/done/:n"], limit("done", 30), wrap(async (req, res) => {
   if (!c?.active_tier) return res.redirect("/?e=session");
   const tier = c.active_tier, back = `#key-${tier}`;
   const hash = String(req.query.hash || "");
-  if (!/^[A-Za-z0-9_-]{6,200}$/.test(hash) || !(await hashIsValid(hash))) return res.redirect(`/?e=verify${back}`);
+  const fail = (why) => { console.warn(`[done] checkpoint rejected (${req.path}): ${why}`); return res.redirect(`/?e=verify${back}`); };
+  if (!hash) return fail(`no hash in the URL (query keys: ${Object.keys(req.query).join(", ") || "none"}). Is Anti-Bypassing turned on in Linkvertise, and does this link point at the /done address?`);
+  if (!/^[A-Za-z0-9_-]{6,200}$/.test(hash)) return fail(`hash has an unexpected format (length ${hash.length})`);
+  const v = await checkHash(hash);
+  if (!v.ok) return fail(v.why);
   const fresh = await sql`insert into used_hashes (hash) values (${hash}) on conflict do nothing returning hash`;
-  if (!fresh.length) return res.redirect(`/?e=verify${back}`);
+  if (!fresh.length) return fail("this hash was already used");
   await sql`update progress set done = done + 1 where cid = ${cid} and tier = ${tier} and done < ${TIERS[tier]}`;
   res.redirect("/" + back);
 }));
