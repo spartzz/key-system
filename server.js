@@ -1,6 +1,7 @@
 import express from "express";
 import postgres from "postgres";
 import path from "node:path";
+import fs from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { randomBytes, randomInt } from "node:crypto";
 
@@ -10,6 +11,15 @@ const LINKS = (env.LINKVERTISE_LINKS || "").split(",").map((s) => s.trim()).filt
 const TOKEN = env.LINKVERTISE_TOKEN || "";
 const VIDEO = env.VIDEO_URL || "https://www.youtube.com/";
 const VERIFY = env.LINKVERTISE_VERIFY_URL || "https://publisher.linkvertise.com/api/v1/anti_bypassing";
+// Optional: route Linkvertise links through RED-SQUARE B.Y.P.A.S.S for much stronger bypass detection
+// (https://kys.linkvertise.lol). Set both to switch the whole site onto it automatically.
+const BYPASS_KEY = env.BYPASS_API_KEY || "";
+const LV_USER_ID = env.LINKVERTISE_USER_ID || "";
+const BYPASS_API = env.BYPASS_API_URL || "https://kys.linkvertise.lol/api/v3/links";
+const PUBLIC_URL = (env.PUBLIC_URL || "").replace(/\/$/, "");
+const bypassConfigured = () => !!(BYPASS_KEY && LV_USER_ID);
+const ROOT = path.dirname(fileURLToPath(import.meta.url));
+const SCRIPT_FILE = path.join(ROOT, "main.lua"); // your main script: never served directly
 const TIERS = { 24: 3, 12: 2, 6: 1 }; // key hours -> checkpoints required
 
 const sql = postgres(env.DATABASE_URL, { ssl: "prefer", max: 5, onnotice: () => {} });
@@ -17,6 +27,7 @@ await sql`create table if not exists clients (cid text primary key, active_tier 
 await sql`create table if not exists progress (cid text not null, tier int not null, done int not null default 0, key text, primary key (cid, tier))`;
 await sql`create table if not exists keys (key text primary key, hours int not null, created_at timestamptz not null default now(), expires_at timestamptz not null)`;
 await sql`create table if not exists used_hashes (hash text primary key, used_at timestamptz not null default now())`;
+await sql`create table if not exists tickets (nonce text primary key, cid text not null, tier int not null, step int not null, used boolean not null default false, expires_at timestamptz not null, created_at timestamptz not null default now())`;
 
 /* ───────── helpers ───────── */
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O/1/I, so keys are easy to type
@@ -88,10 +99,35 @@ app.post("/api/start", limit("start", 30), wrap(async (req, res) => {
   const cid = client(req, res);
   const s = await stateOf(cid, tier);
   if (s.done >= TIERS[tier]) return res.status(400).json({ error: "All checkpoints are already complete." });
-  const url = LINKS[s.done];
-  if (!url) return res.status(503).json({ error: "This checkpoint isn’t set up yet." });
   await sql`insert into progress (cid, tier) values (${cid}, ${tier}) on conflict do nothing`;
   await sql`insert into clients (cid, active_tier) values (${cid}, ${tier}) on conflict (cid) do update set active_tier = excluded.active_tier`;
+
+  if (bypassConfigured()) {
+    const step = s.done + 1;
+    const nonce = randomBytes(20).toString("hex");
+    const base = PUBLIC_URL || `${req.protocol}://${req.get("host")}`;
+    const dest = `${base}/done/${tier}/${step}?t=${nonce}`;
+    await sql`insert into tickets (nonce, cid, tier, step, expires_at) values (${nonce}, ${cid}, ${tier}, ${step}, now() + interval '25 minutes')`;
+    try {
+      const r = await fetch(BYPASS_API, {
+        method: "POST",
+        headers: { "c-api-key": BYPASS_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          destination_url: dest,
+          monetization: { provider: "linkvertise", provider_key: LV_USER_ID },
+          protection: { honeypot: true, detect_userscripts: true, detect_unicode_userscripts: true, bypass_presets: ["bypass.vip", "bypass.city", "trw-api"], min_completion_seconds: 1 },
+        }),
+        signal: AbortSignal.timeout(8000),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (d.warnings?.length) console.warn("[bypass] link warnings:", JSON.stringify(d.warnings));
+      if (!r.ok || !d.success || !d.link) { console.warn("[bypass] link creation failed:", r.status, JSON.stringify(d).slice(0, 300)); return res.status(503).json({ error: "This checkpoint isn’t set up yet." }); }
+      return res.json({ url: d.link });
+    } catch (e) { console.warn("[bypass] request failed:", e.message); return res.status(503).json({ error: "This checkpoint isn’t set up yet." }); }
+  }
+
+  const url = LINKS[s.done];
+  if (!url) return res.status(503).json({ error: "This checkpoint isn’t set up yet." });
   res.json({ url });
 }));
 
@@ -111,6 +147,24 @@ app.get(["/done", "/done/:n"], limit("done", 30), wrap(async (req, res) => {
   if (!fresh.length) return fail("this hash was already used");
   await sql`update progress set done = done + 1 where cid = ${cid} and tier = ${tier} and done < ${TIERS[tier]}`;
   res.redirect("/" + back);
+}));
+
+// Ticket-based checkpoint return, used when B.Y.P.A.S.S is configured: /done/<tier>/<step>?t=<nonce>
+app.get("/done/:tier/:step", limit("done", 30), wrap(async (req, res) => {
+  const cid = readCookie(req, "cb_cid");
+  const tier = tierOf(req.params.tier);
+  const step = Number(req.params.step);
+  const nonce = String(req.query.t || "");
+  const back = tier ? `#key-${tier}` : "";
+  const fail = (why) => { console.warn(`[done] ticket rejected (tier ${req.params.tier}, step ${req.params.step}): ${why}`); return res.redirect(`/?e=verify${back}`); };
+  if (!validCid(cid)) return fail("no session cookie");
+  if (!tier) return fail("unknown tier");
+  if (!Number.isInteger(step) || step < 1) return fail("bad step");
+  if (!/^[a-f0-9]{30,50}$/.test(nonce)) return fail("missing or malformed ticket");
+  const [row] = await sql`update tickets set used = true where nonce = ${nonce} and cid = ${cid} and tier = ${tier} and step = ${step} and used = false and expires_at > now() returning 1`;
+  if (!row) return fail("ticket already used, expired, or does not match this session");
+  await sql`update progress set done = done + 1 where cid = ${cid} and tier = ${tier} and done = ${step - 1} and done < ${TIERS[tier]}`;
+  res.redirect(`/${back}`);
 }));
 
 app.post("/api/claim", limit("claim", 30), wrap(async (req, res) => {
@@ -140,6 +194,16 @@ app.get("/api/validate", limit("validate", 60), wrap(async (req, res) => {
   const key = String(req.query.key || "").trim().toUpperCase();
   const [k] = KEY_RE.test(key) ? await sql`select hours, expires_at from keys where key = ${key} and expires_at > now()` : [];
   res.json(k ? { valid: true, hours: k.hours, expiresAt: k.expires_at } : { valid: false });
+}));
+
+// The loader in the Roblox window downloads your main script from here, only with a valid key.
+app.get("/api/script", limit("script", 20), wrap(async (req, res) => {
+  const key = String(req.query.key || "").trim().toUpperCase();
+  const [k] = KEY_RE.test(key) ? await sql`select 1 from keys where key = ${key} and expires_at > now()` : [];
+  if (!k) return res.status(403).type("text/plain").send("-- invalid or expired key");
+  let code;
+  try { code = await fs.readFile(SCRIPT_FILE, "utf8"); } catch { return res.status(404).type("text/plain").send("-- script not set up"); }
+  res.set("Cache-Control", "no-store").type("text/plain").send(code);
 }));
 
 app.get("/healthz", (req, res) => res.send("ok"));
