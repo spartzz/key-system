@@ -33,6 +33,7 @@ await sql`create table if not exists progress (cid text not null, tier int not n
 await sql`create table if not exists keys (key text primary key, hours int not null, created_at timestamptz not null default now(), expires_at timestamptz, is_lifetime boolean not null default false)`;
   await sql`alter table keys alter column expires_at drop not null`;
   await sql`alter table keys add column if not exists is_lifetime boolean not null default false`;
+  await sql`alter table keys add column if not exists owner text`;
   await sql`create index if not exists keys_created_at_idx on keys (created_at desc)`;
 await sql`create table if not exists used_hashes (hash text primary key, used_at timestamptz not null default now())`;
 await sql`create table if not exists tickets (nonce text primary key, cid text not null, tier int not null, step int not null, used boolean not null default false, expires_at timestamptz not null, created_at timestamptz not null default now())`;
@@ -42,9 +43,12 @@ const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O/1/I, so keys are 
 const part = () => Array.from({ length: 3 }, () => ALPHABET[randomInt(ALPHABET.length)]).join("");
 const makeKey = () => `CKBY-${part()}-${part()}`;
 const KEY_RE = /^CKBY-[A-Z0-9]{3}-[A-Z0-9]{3}$/;
+const USER_COOKIE = "ks_user";
+const USER_RE = /^[A-Za-z0-9_]{2,20}$/; // simple username: 2-20 letters, numbers, underscores
 
 const readCookie = (req, name) => (req.headers.cookie || "").split(";").map((c) => c.trim().split("=")).find(([k]) => k === name)?.[1];
 const validCid = (c) => /^[a-f0-9]{48}$/.test(c || "");
+const usernameOf = (req) => { const u = readCookie(req, USER_COOKIE) || ""; return USER_RE.test(u) ? u : null; };
 function client(req, res) {
   let cid = readCookie(req, "cb_cid");
   if (!validCid(cid)) {
@@ -176,16 +180,30 @@ app.get("/done/:tier/:step", limit("done", 30), wrap(async (req, res) => {
   res.redirect(`/${back}`);
 }));
 
+// Simple username. It is not a real login: there is no password. It tells the admin who claimed a key.
+app.get("/api/me", wrap(async (req, res) => {
+  res.json({ user: usernameOf(req) });
+}));
+
+app.post("/api/me", limit("me", 30), wrap(async (req, res) => {
+  const user = String(req.body?.user || "").trim();
+  if (!USER_RE.test(user)) return res.status(400).json({ error: "Use 2 to 20 letters, numbers, or underscores." });
+  res.cookie(USER_COOKIE, user, { httpOnly: true, secure: req.secure, sameSite: "lax", maxAge: 365 * 864e5, path: "/" });
+  res.json({ user });
+}));
+
 app.post("/api/claim", limit("claim", 30), wrap(async (req, res) => {
   const tier = tierOf(req.body?.tier);
   if (!tier) return res.status(400).json({ error: "Unknown key length." });
   const cid = client(req, res);
+  const user = usernameOf(req);
+  if (!user) return res.status(401).json({ error: "Set your username first." });
   let s = await stateOf(cid, tier);
   if (s.done < TIERS[tier]) return res.status(403).json({ error: "Finish every checkpoint first." });
   if (!s.key) {
     for (let i = 0; i < 8; i++) {
       const key = makeKey();
-      try { await sql`insert into keys (key, hours, expires_at) values (${key}, ${tier}, now() + make_interval(hours => ${tier}))`; }
+      try { await sql`insert into keys (key, hours, expires_at, owner) values (${key}, ${tier}, now() + make_interval(hours => ${tier}), ${user})`; }
       catch (e) { if (e.code === "23505") continue; throw e; }
       const [u] = await sql`update progress set key = ${key} where cid = ${cid} and tier = ${tier} and key is null returning key`;
       if (!u) await sql`delete from keys where key = ${key}`; // two claims at once: keep the first key
@@ -352,7 +370,7 @@ app.get("/admin", wrap(async (req, res) => {
     <input id="search" placeholder="Search a key" style="margin-top:16px">
     <p class="msg" id="msg"></p>
     <div class="tw"><table>
-      <thead><tr><th>Key</th><th>Hours</th><th>Created</th><th>Expires</th><th>Status</th><th>Renew</th><th></th></tr></thead>
+      <thead><tr><th>Key</th><th>User</th><th>Hours</th><th>Created</th><th>Expires</th><th>Status</th><th>Renew</th><th></th></tr></thead>
       <tbody id="rows"></tbody>
     </table></div>
     <script>
@@ -366,16 +384,17 @@ app.get("/admin", wrap(async (req, res) => {
         sayTimer = setTimeout(() => { msg.classList.remove("show"); if (msg.textContent === t) msg.textContent = ""; }, 3200);
       };
       let all = [];
+      const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
       function render() {
         const q = document.getElementById("search").value.trim().toUpperCase();
         const list = q ? all.filter((k) => k.key.includes(q)) : all;
         rows.innerHTML = list.map((k) => {
           const expired = !k.is_lifetime && new Date(k.expires_at) <= new Date();
           const status = k.is_lifetime ? '<span class="pill pill-life">Lifetime</span>' : expired ? '<span class="pill pill-expired">Expired</span>' : '<span class="pill pill-active">Active</span>';
-          return '<tr><td class="key">' + k.key + '</td><td>' + (k.is_lifetime ? "—" : k.hours) + '</td><td>' + new Date(k.created_at).toLocaleString() + '</td><td>' + (k.is_lifetime ? "Never" : new Date(k.expires_at).toLocaleString()) + '</td><td>' + status + '</td>' +
+          return '<tr><td class="key">' + esc(k.key) + '</td><td>' + (k.owner ? esc(k.owner) : (k.is_lifetime ? "Admin" : "—")) + '</td><td>' + (k.is_lifetime ? "—" : k.hours) + '</td><td>' + new Date(k.created_at).toLocaleString() + '</td><td>' + (k.is_lifetime ? "Never" : new Date(k.expires_at).toLocaleString()) + '</td><td>' + status + '</td>' +
             '<td><div class="row"><input type="number" min="1" max="8760" value="24" id="h-' + k.key + '"><button onclick="renew(\\'' + k.key + '\\')">Renew</button></div></td>' +
             '<td><button class="danger" onclick="del(\\'' + k.key + '\\')">Delete</button></td></tr>';
-        }).join("") || '<tr><td colspan="7" style="color:#8793ad">No keys yet.</td></tr>';
+        }).join("") || '<tr><td colspan="8" style="color:#8793ad">No keys yet.</td></tr>';
       }
       async function api(url, opts) {
         let r;
@@ -425,7 +444,7 @@ app.get("/admin", wrap(async (req, res) => {
 function requireAdminApi(req, res, next) { if (!isAdminReq(req)) return res.status(401).json({ error: "Sign in again." }); next(); }
 
 app.get("/api/admin/keys", requireAdminApi, wrap(async (req, res) => {
-  const rows = await sql`select key, hours, created_at, expires_at, is_lifetime from keys order by created_at desc limit 500`;
+  const rows = await sql`select key, hours, created_at, expires_at, is_lifetime, owner from keys order by created_at desc limit 500`;
   res.json({ keys: rows });
 }));
 
