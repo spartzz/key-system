@@ -237,31 +237,48 @@ function adminPage(body) {
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cokeboys admin</title>
 <style>
+*{box-sizing:border-box}
 :root{color-scheme:dark}
-body{margin:0;min-height:100vh;background:#04060d;color:#f2f6ff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
-.wrap{max-width:900px;margin:0 auto;padding:36px 20px}
-.card{max-width:360px;margin:12vh auto;padding:28px;border-radius:14px;border:1px solid rgba(96,150,255,.2);background:#0e1528}
-h1{font-size:22px;margin:0 0 6px}
+body{margin:0;min-height:100vh;position:relative;overflow-x:hidden;background:radial-gradient(60% 46% at 50% 0%,rgba(40,100,255,.2),transparent 70%),radial-gradient(36% 36% at 100% 100%,rgba(0,220,255,.08),transparent 70%),#04060d;color:#f2f6ff;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:960px;margin:0 auto;padding:36px 20px;animation:rise .6s cubic-bezier(.16,1,.3,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.card{max-width:380px;margin:12vh auto;padding:30px;border-radius:20px;border:1px solid rgba(96,150,255,.22);background:linear-gradient(165deg,rgba(18,28,54,.94),rgba(8,14,30,.96));box-shadow:0 30px 80px rgba(0,0,0,.65),0 0 90px rgba(47,107,255,.13),inset 0 1px 0 rgba(255,255,255,.06);animation:rise .7s cubic-bezier(.16,1,.3,1) both}
+h1{font-size:24px;letter-spacing:-.02em;margin:0 0 6px}
 p.sub{color:#8793ad;font-size:13px;margin:0 0 20px}
-input{width:100%;height:42px;margin-top:6px;padding:0 12px;border-radius:8px;border:1px solid rgba(96,150,255,.3);background:#04060d;color:#f2f6ff;font-size:15px;box-sizing:border-box}
-button{height:42px;padding:0 18px;border:0;border-radius:8px;background:linear-gradient(180deg,#5cb0ff,#2f6bff);color:#fff;font-weight:700;font-size:14px;cursor:pointer}
+input,textarea{width:100%;margin-top:6px;padding:0 12px;border-radius:10px;border:1px solid rgba(96,150,255,.28);background:#04060d;color:#f2f6ff;font-family:inherit;font-size:15px;transition:border-color .25s,box-shadow .25s}
+input{height:44px}
+textarea{padding:10px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;resize:vertical}
+input:focus,textarea:focus{outline:none;border-color:rgba(96,150,255,.7);box-shadow:0 0 0 3px rgba(47,107,255,.2)}
+button{height:42px;padding:0 18px;border:0;border-radius:10px;background:linear-gradient(180deg,#5cb0ff,#2f6bff);color:#fff;font:inherit;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 8px 24px rgba(47,107,255,.35),inset 0 1px 0 rgba(255,255,255,.3);transition:transform .2s cubic-bezier(.16,1,.3,1),filter .2s,box-shadow .2s,opacity .2s}
+button:hover{filter:brightness(1.08);transform:translateY(-1px);box-shadow:0 12px 30px rgba(47,107,255,.5),inset 0 1px 0 rgba(255,255,255,.35)}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.65;cursor:progress;transform:none}
 .err{color:#ff9797;font-size:13px;margin-top:10px}
 a{color:#8cc4ff}
-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:18px}
-th,td{padding:10px 8px;text-align:left;border-bottom:1px solid rgba(255,255,255,.07)}
-th{color:#8793ad;font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.04em}
-td.key{font-family:ui-monospace,Menlo,Consolas,monospace}
-.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700}
+.tw{overflow-x:auto;margin-top:16px;border:1px solid rgba(96,150,255,.12);border-radius:14px;background:rgba(255,255,255,.02)}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:760px}
+th,td{padding:12px 10px;text-align:left;border-bottom:1px solid rgba(255,255,255,.06)}
+tbody tr:last-child td{border-bottom:0}
+th{color:#8793ad;font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+tbody tr{transition:background .2s;animation:rowIn .4s cubic-bezier(.16,1,.3,1) both}
+tbody tr:hover{background:rgba(96,150,255,.05)}
+@keyframes rowIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+td.key{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.02em;color:#dbe7ff}
+.pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700}
 .pill-active{background:rgba(110,231,183,.15);color:#6ee7b7}
 .pill-expired{background:rgba(255,120,120,.15);color:#ff9797}
-.pill-life{background:rgba(77,163,255,.15);color:#8cc4ff}
+.pill-life{background:rgba(77,163,255,.18);color:#8cc4ff;box-shadow:0 0 14px rgba(77,163,255,.25)}
 .row{display:flex;gap:8px;align-items:center}
-.row input{width:70px;height:34px}
-.row button{height:34px;padding:0 10px;font-size:12px}
-.danger{background:#3a1420;color:#ff9797}
+.row input{width:74px;height:34px;margin:0;text-align:center;font-size:13px}
+.row button{height:34px;padding:0 12px;font-size:12px}
+.danger{background:linear-gradient(180deg,#4a1b28,#2f111a);color:#ffb0b0;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 6px 18px rgba(0,0,0,.35)}
+.danger:hover{filter:brightness(1.15);box-shadow:0 8px 22px rgba(120,30,50,.45),inset 0 1px 0 rgba(255,255,255,.1)}
 .top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
-.msg{margin-top:14px;font-size:13px;color:#8cc4ff;min-height:18px}
-input#search{max-width:260px}
+.msg{margin:14px 0 0;font-size:13px;color:#8cc4ff;min-height:20px;opacity:0;transform:translateY(-4px);transition:opacity .25s,transform .25s}
+.msg.show{opacity:1;transform:none}
+.msg.bad{color:#ff9797}
+input#search{max-width:280px;margin-top:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style></head><body><div class="wrap">${body}</div></body></html>`;
 }
 
@@ -334,13 +351,20 @@ app.get("/admin", wrap(async (req, res) => {
     </div>
     <input id="search" placeholder="Search a key" style="margin-top:16px">
     <p class="msg" id="msg"></p>
-    <table>
+    <div class="tw"><table>
       <thead><tr><th>Key</th><th>Hours</th><th>Created</th><th>Expires</th><th>Status</th><th>Renew</th><th></th></tr></thead>
       <tbody id="rows"></tbody>
-    </table>
+    </table></div>
     <script>
       const msg = document.getElementById("msg"), rows = document.getElementById("rows");
-      const say = (t) => { msg.textContent = t; setTimeout(() => { if (msg.textContent === t) msg.textContent = ""; }, 3000); };
+      let sayTimer;
+      const say = (t, bad) => {
+        clearTimeout(sayTimer);
+        msg.textContent = t;
+        msg.classList.toggle("bad", !!bad);
+        msg.classList.remove("show"); void msg.offsetWidth; msg.classList.add("show");
+        sayTimer = setTimeout(() => { msg.classList.remove("show"); if (msg.textContent === t) msg.textContent = ""; }, 3200);
+      };
       let all = [];
       function render() {
         const q = document.getElementById("search").value.trim().toUpperCase();
@@ -353,35 +377,48 @@ app.get("/admin", wrap(async (req, res) => {
             '<td><button class="danger" onclick="del(\\'' + k.key + '\\')">Delete</button></td></tr>';
         }).join("") || '<tr><td colspan="7" style="color:#8793ad">No keys yet.</td></tr>';
       }
-      async function load() {
-        const r = await fetch("/api/admin/keys");
+      async function api(url, opts) {
+        let r;
+        try { r = await fetch(url, opts); } catch (e) { throw new Error("Could not reach the server. Check your connection."); }
         if (r.status === 401) return (location.href = "/admin/login");
-        all = (await r.json()).keys; render();
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.error || "The server did not accept that. Try again.");
+        return d;
+      }
+      async function load() {
+        const d = await api("/api/admin/keys");
+        all = d.keys; render();
       }
       async function renew(key) {
         const hours = Number(document.getElementById("h-" + key).value);
-        const r = await fetch("/api/admin/keys/" + key + "/renew", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ hours }) });
-        const d = await r.json();
-        if (!r.ok) return say(d.error || "Could not renew that key.");
-        say("Renewed " + key); load();
+        if (!Number.isFinite(hours) || hours <= 0 || hours > 8760) return say("Enter a number of hours between 1 and 8760.", true);
+        try {
+          await api("/api/admin/keys/" + key + "/renew", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ hours }) });
+          say("Renewed " + key); await load();
+        } catch (e) { say(e.message, true); }
       }
       async function del(key) {
         if (!confirm("Delete " + key + "? This cannot be undone.")) return;
-        const r = await fetch("/api/admin/keys/" + key, { method: "DELETE" });
-        const d = await r.json();
-        if (!r.ok) return say(d.error || "Could not delete that key.");
-        say("Deleted " + key); load();
+        try {
+          await api("/api/admin/keys/" + key, { method: "DELETE" });
+          say("Deleted " + key); await load();
+        } catch (e) { say(e.message, true); }
       }
-      document.getElementById("life").onclick = async () => {
-        const r = await fetch("/api/admin/keys/lifetime", { method: "POST" });
-        const d = await r.json();
-        if (!r.ok) return say(d.error || "Could not create a key.");
-        say("Created " + d.key + " — copied to clipboard");
-        try { await navigator.clipboard.writeText(d.key); } catch (e) {}
-        load();
+      document.getElementById("life").onclick = async (ev) => {
+        const btn = ev.currentTarget;
+        if (btn.disabled) return;
+        btn.disabled = true;
+        const label = btn.textContent; btn.textContent = "Generating…";
+        try {
+          const d = await api("/api/admin/keys/lifetime", { method: "POST" });
+          say("Created " + d.key + " — copied to clipboard");
+          try { await navigator.clipboard.writeText(d.key); } catch (e) {}
+          await load();
+        } catch (e) { say(e.message, true); }
+        btn.textContent = label; btn.disabled = false;
       };
       document.getElementById("search").oninput = render;
-      load();
+      load().catch((e) => say(e.message, true));
     </script>`));
 }));
 
