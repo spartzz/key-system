@@ -349,8 +349,8 @@ app.get("/admin", wrap(async (req, res) => {
           const expired = !k.is_lifetime && new Date(k.expires_at) <= new Date();
           const status = k.is_lifetime ? '<span class="pill pill-life">Lifetime</span>' : expired ? '<span class="pill pill-expired">Expired</span>' : '<span class="pill pill-active">Active</span>';
           return '<tr><td class="key">' + k.key + '</td><td>' + (k.is_lifetime ? "—" : k.hours) + '</td><td>' + new Date(k.created_at).toLocaleString() + '</td><td>' + (k.is_lifetime ? "Never" : new Date(k.expires_at).toLocaleString()) + '</td><td>' + status + '</td>' +
-            '<td><div class="row"><input type="number" min="1" max="8760" value="24" id="h-' + k.key + '"><button onclick="renew(\'' + k.key + '\')">Renew</button></div></td>' +
-            '<td><button class="danger" onclick="del(\'' + k.key + '\')">Delete</button></td></tr>';
+            '<td><div class="row"><input type="number" min="1" max="8760" value="24" id="h-' + k.key + '"><button onclick="renew(\\'' + k.key + '\\')">Renew</button></div></td>' +
+            '<td><button class="danger" onclick="del(\\'' + k.key + '\\')">Delete</button></td></tr>';
         }).join("") || '<tr><td colspan="7" style="color:#8793ad">No keys yet.</td></tr>';
       }
       async function load() {
