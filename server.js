@@ -254,6 +254,8 @@ function isAdminReq(req) {
 function adminPage(body) {
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cokeboys admin</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%232f6bff'/%3E%3Cpath d='M13 4 5 14h6l-1 6 8-10h-6z' fill='%23fff'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#04060d">
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:dark}
@@ -333,8 +335,16 @@ td.key{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.02em;co
 .msg{margin:14px 0 0;font-size:13px;color:#8cc4ff;min-height:20px;opacity:0;transform:translateY(-4px);transition:opacity .25s,transform .25s}
 .msg.show{opacity:1;transform:none}
 .msg.bad{color:#ff9797}
-dialog.gen{width:min(380px,calc(100vw - 32px));padding:24px;border-radius:18px;border:1px solid rgba(96,150,255,.25);background:linear-gradient(165deg,rgba(18,28,54,.97),rgba(8,14,30,.98));color:#f2f6ff;box-shadow:0 30px 90px rgba(0,0,0,.7),0 0 80px rgba(47,107,255,.16);animation:pop .3s cubic-bezier(.16,1,.3,1)}
+dialog.gen{width:min(380px,calc(100vw - 32px));padding:0;border-radius:18px;border:1px solid rgba(96,150,255,.25);background:linear-gradient(165deg,rgba(18,28,54,.97),rgba(8,14,30,.98));color:#f2f6ff;box-shadow:0 30px 90px rgba(0,0,0,.7),0 0 80px rgba(47,107,255,.16);animation:pop .3s cubic-bezier(.16,1,.3,1)}
 dialog.gen::backdrop{background:rgba(2,4,10,.7);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+dialog.gen form{padding:24px}
+tr.fresh td{background:rgba(77,163,255,.12)}
+tr.fresh td:first-child{box-shadow:inset 3px 0 0 #6cb4ff}
+.loading{color:#8793ad;padding:22px 14px;animation:blink 1.6s ease-in-out infinite}
+.tw::-webkit-scrollbar{width:10px;height:10px}
+.tw::-webkit-scrollbar-thumb{background:rgba(96,150,255,.28);border-radius:10px;border:3px solid transparent;background-clip:content-box}
+.tw::-webkit-scrollbar-thumb:hover{background:rgba(96,150,255,.5);background-clip:content-box}
+.tw::-webkit-scrollbar-track{background:transparent}
 @keyframes pop{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
 dialog.gen h2{font-size:18px;margin:0 0 4px;letter-spacing:-.02em}
 dialog.gen .sub{margin-bottom:0}
@@ -495,7 +505,7 @@ app.get("/admin", wrap(async (req, res) => {
         if (k.is_lifetime) return '<span class="owner"><i>a</i>Admin</span>';
         return '<span class="owner none">—</span>';
       }
-      function render() {
+      function render(fresh) {
         counts();
         const q = searchEl.value.trim().toUpperCase();
         const list = all.filter((k) => (filter === "all" || state(k) === filter) && (!q || k.key.toUpperCase().includes(q) || (k.owner || "").toUpperCase().includes(q)));
@@ -504,7 +514,7 @@ app.get("/admin", wrap(async (req, res) => {
         rows.innerHTML = list.map((k, i) => {
           const st = state(k);
           const pill = st === "lifetime" ? '<span class="pill pill-life">Lifetime</span>' : st === "expired" ? '<span class="pill pill-expired">Expired</span>' : '<span class="pill pill-active">Active</span>';
-          return '<tr style="animation-delay:' + Math.min(i * 22, 330) + 'ms">' +
+          return '<tr class="' + (k.key === fresh ? "fresh" : "") + '" style="animation-delay:' + Math.min(i * 22, 330) + 'ms">' +
             '<td class="key"><button type="button" class="copy" data-act="copy" data-key="' + esc(k.key) + '" title="Copy key">' + esc(k.key) + iconCopy + '</button></td>' +
             '<td>' + ownerCell(k) + '</td>' +
             '<td>' + (k.is_lifetime ? "—" : k.hours) + '</td>' +
@@ -523,9 +533,9 @@ app.get("/admin", wrap(async (req, res) => {
         if (!r.ok) throw new Error(d.error || "The server did not accept that. Try again.");
         return d;
       }
-      async function load() {
+      async function load(fresh) {
         const d = await api("/api/admin/keys");
-        all = d.keys; render();
+        all = d.keys; render(fresh);
       }
       function mark(btn, ok) {
         if (!btn) return;
@@ -597,7 +607,7 @@ app.get("/admin", wrap(async (req, res) => {
           const d = await api("/api/admin/keys/lifetime", { method: "POST" });
           say("Created " + d.key + " — copied to clipboard");
           try { await navigator.clipboard.writeText(d.key); } catch (e) {}
-          await load();
+          await load(d.key);
         } catch (e) { say(e.message, true); }
         btn.textContent = label; btn.disabled = false;
       };
@@ -626,12 +636,13 @@ app.get("/admin", wrap(async (req, res) => {
           gen.close();
           say("Created " + d.key + " — copied to clipboard");
           try { await navigator.clipboard.writeText(d.key); } catch (e) {}
-          await load();
+          await load(d.key);
         } catch (e) { genHint.classList.add("bad"); genHint.textContent = e.message; }
         genGo.textContent = label; genGo.disabled = false;
       };
-      searchEl.oninput = render;
-      load().catch((e) => say(e.message, true));
+      searchEl.oninput = () => render();
+      rows.innerHTML = '<tr><td colspan="8" class="loading">Loading keys…</td></tr>';
+      load().catch((e) => { rows.innerHTML = ''; say(e.message, true); });
     </script>`));
 }));
 
