@@ -427,11 +427,19 @@ app.post("/admin/login", limit("adminlogin", 8), wrap(async (req, res) => {
   if (!adminConfigured()) return res.redirect("/admin/setup");
   if (!verifyAdminPassword(String(req.body?.password || ""))) { await new Promise((r) => setTimeout(r, 500)); return res.redirect("/admin/login?e=bad"); }
   const exp = String(Date.now() + 7 * 864e5);
-  res.cookie("ks_admin", `${exp}.${signAdmin(exp)}`, { httpOnly: true, secure: req.secure, sameSite: "strict", path: "/", maxAge: 7 * 86400000 });
+  // One cookie per admin path root, so the browser sends it only to /admin pages and /api/admin routes.
+  const val = `${exp}.${signAdmin(exp)}`;
+  const opts = { httpOnly: true, secure: req.secure, sameSite: "strict", maxAge: 7 * 86400000 };
+  res.cookie(ADMIN_COOKIE, val, { ...opts, path: "/admin" });
+  res.cookie(ADMIN_COOKIE, val, { ...opts, path: "/api/admin" });
   res.redirect("/admin");
 }));
 
-app.post("/admin/logout", wrap(async (req, res) => { res.clearCookie(ADMIN_COOKIE, { path: "/" }); res.redirect("/admin/login"); }));
+app.post("/admin/logout", wrap(async (req, res) => {
+  res.clearCookie(ADMIN_COOKIE, { path: "/admin" });
+  res.clearCookie(ADMIN_COOKIE, { path: "/api/admin" });
+  res.redirect("/admin/login");
+}));
 
 app.get("/admin", wrap(async (req, res) => {
   if (!adminConfigured()) return res.redirect("/admin/setup");
