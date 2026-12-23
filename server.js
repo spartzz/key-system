@@ -233,7 +233,7 @@ app.get("/api/script", limit("script", 20), wrap(async (req, res) => {
   res.set("Cache-Control", "no-store").type("text/plain").send(code);
 }));
 
-/* ───────── Admin dashboard: view, renew, delete and create lifetime keys ───────── */
+/* ───────── Admin dashboard: view, renew, delete and create lifetime or timed keys ───────── */
 const ADMIN_COOKIE = "ks_admin";
 const signAdmin = (v) => createHmac("sha256", ADMIN_SECRET).update(v).digest("hex");
 function verifyAdminPassword(pw) {
@@ -333,6 +333,19 @@ td.key{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.02em;co
 .msg{margin:14px 0 0;font-size:13px;color:#8cc4ff;min-height:20px;opacity:0;transform:translateY(-4px);transition:opacity .25s,transform .25s}
 .msg.show{opacity:1;transform:none}
 .msg.bad{color:#ff9797}
+dialog.gen{width:min(380px,calc(100vw - 32px));padding:24px;border-radius:18px;border:1px solid rgba(96,150,255,.25);background:linear-gradient(165deg,rgba(18,28,54,.97),rgba(8,14,30,.98));color:#f2f6ff;box-shadow:0 30px 90px rgba(0,0,0,.7),0 0 80px rgba(47,107,255,.16);animation:pop .3s cubic-bezier(.16,1,.3,1)}
+dialog.gen::backdrop{background:rgba(2,4,10,.7);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+dialog.gen h2{font-size:18px;margin:0 0 4px;letter-spacing:-.02em}
+dialog.gen .sub{margin-bottom:0}
+.genrow{display:flex;gap:10px;margin-top:14px}
+.genrow input{flex:1;margin:0;text-align:center;font-size:18px;font-weight:700}
+.genrow select{flex:1;height:44px;padding:0 10px;border-radius:10px;border:1px solid rgba(96,150,255,.28);background:#04060d;color:#f2f6ff;font:inherit;font-size:15px;cursor:pointer;transition:border-color .25s,box-shadow .25s}
+.genrow select:hover{border-color:rgba(96,150,255,.5)}
+.genrow select:focus{outline:none;border-color:rgba(96,150,255,.7);box-shadow:0 0 0 3px rgba(47,107,255,.2)}
+.hint{color:#8793ad;font-size:12px;margin:10px 0 0;min-height:16px}
+.hint.bad{color:#ff9797}
+.genactions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
 @media (max-width:640px){
   .wrap{padding:24px 14px}
   .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -410,6 +423,7 @@ app.get("/admin", wrap(async (req, res) => {
       <div><h1>Keys</h1><p class="sub">Cokeboys key system</p></div>
       <div class="actions">
         <button id="life">Generate lifetime key</button>
+        <button id="custom">Generate custom key</button>
         <form method="POST" action="/admin/logout"><button type="submit" class="ghost">Sign out</button></form>
       </div>
     </div>
@@ -431,6 +445,25 @@ app.get("/admin", wrap(async (req, res) => {
       <thead><tr><th>Key</th><th>User</th><th>Hours</th><th>Created</th><th>Expires</th><th>Status</th><th>Renew</th><th></th></tr></thead>
       <tbody id="rows"></tbody>
     </table></div>
+    <dialog id="gen" class="gen" aria-label="Generate a custom key">
+      <form id="genForm" novalidate>
+        <h2>Generate a custom key</h2>
+        <p class="sub">How long should the key last?</p>
+        <div class="genrow">
+          <input id="genAmt" type="number" min="1" step="1" value="1" required inputmode="numeric" aria-label="Amount">
+          <select id="genUnit" aria-label="Unit">
+            <option value="hours">Hours</option>
+            <option value="days" selected>Days</option>
+            <option value="months">Months</option>
+          </select>
+        </div>
+        <p class="hint" id="genHint"></p>
+        <div class="genactions">
+          <button type="button" class="ghost" id="genCancel">Cancel</button>
+          <button type="submit" id="genGo">Generate</button>
+        </div>
+      </form>
+    </dialog>
     <script>
       const msg = document.getElementById("msg"), rows = document.getElementById("rows");
       const searchEl = document.getElementById("search"), showing = document.getElementById("showing");
@@ -568,6 +601,35 @@ app.get("/admin", wrap(async (req, res) => {
         } catch (e) { say(e.message, true); }
         btn.textContent = label; btn.disabled = false;
       };
+      const gen = document.getElementById("gen"), genForm = document.getElementById("genForm");
+      const genAmt = document.getElementById("genAmt"), genUnit = document.getElementById("genUnit");
+      const genHint = document.getElementById("genHint"), genGo = document.getElementById("genGo");
+      const MAX = { hours: 8760, days: 3650, months: 120 };
+      function genTip(bad) {
+        genHint.classList.toggle("bad", !!bad);
+        genHint.textContent = bad ? "Enter a whole number from 1 to " + MAX[genUnit.value] + " " + genUnit.value + "." : "1 month = 30 days.";
+      }
+      document.getElementById("custom").onclick = () => { genAmt.value = 1; genUnit.value = "days"; genTip(false); gen.showModal(); genAmt.focus(); genAmt.select(); };
+      document.getElementById("genCancel").onclick = () => gen.close();
+      genUnit.onchange = () => genTip(false);
+      genAmt.oninput = () => { if (genHint.classList.contains("bad")) genTip(false); };
+      gen.addEventListener("click", (ev) => { if (ev.target === gen) gen.close(); });
+      genForm.onsubmit = async (ev) => {
+        ev.preventDefault();
+        if (genGo.disabled) return;
+        const unit = genUnit.value, amount = Number(genAmt.value);
+        if (!Number.isInteger(amount) || amount < 1 || amount > MAX[unit]) return genTip(true);
+        genGo.disabled = true;
+        const label = genGo.textContent; genGo.textContent = "Generating…";
+        try {
+          const d = await api("/api/admin/keys/custom", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ amount, unit }) });
+          gen.close();
+          say("Created " + d.key + " — copied to clipboard");
+          try { await navigator.clipboard.writeText(d.key); } catch (e) {}
+          await load();
+        } catch (e) { genHint.classList.add("bad"); genHint.textContent = e.message; }
+        genGo.textContent = label; genGo.disabled = false;
+      };
       searchEl.oninput = render;
       load().catch((e) => say(e.message, true));
     </script>`));
@@ -584,6 +646,24 @@ app.post("/api/admin/keys/lifetime", requireAdminApi, wrap(async (req, res) => {
   for (let i = 0; i < 8; i++) {
     const key = makeKey();
     try { await sql`insert into keys (key, hours, expires_at, is_lifetime) values (${key}, 0, null, true)`; return res.json({ key }); }
+    catch (e) { if (e.code === "23505") continue; throw e; }
+  }
+  res.status(500).json({ error: "Could not create a key. Try again." });
+}));
+
+// Timed key chosen by the admin. 1 month counts as 30 days.
+const UNIT_HOURS = { hours: 1, days: 24, months: 720 };
+const UNIT_MAX = { hours: 8760, days: 3650, months: 120 };
+app.post("/api/admin/keys/custom", requireAdminApi, wrap(async (req, res) => {
+  const unit = String(req.body?.unit || "");
+  const max = UNIT_MAX[unit];
+  const amount = Number(req.body?.amount);
+  if (!max) return res.status(400).json({ error: "Choose hours, days, or months." });
+  if (!Number.isInteger(amount) || amount < 1 || amount > max) return res.status(400).json({ error: `Enter a whole number from 1 to ${max} ${unit}.` });
+  const hours = amount * UNIT_HOURS[unit];
+  for (let i = 0; i < 8; i++) {
+    const key = makeKey();
+    try { await sql`insert into keys (key, hours, expires_at) values (${key}, ${hours}, now() + make_interval(hours => ${hours}))`; return res.json({ key, hours }); }
     catch (e) { if (e.code === "23505") continue; throw e; }
   }
   res.status(500).json({ error: "Could not create a key. Try again." });
