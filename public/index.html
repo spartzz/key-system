@@ -178,6 +178,71 @@ h1{font-size:clamp(27px,6.6vw,33px);font-weight:800;letter-spacing:-.03em;line-h
 .ripple{position:absolute;border-radius:50%;pointer-events:none;background:rgba(255,255,255,.38);transform:scale(0);animation:ripple .65s ease-out forwards}
 @keyframes burst{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
 @keyframes ripple{to{transform:scale(3.2);opacity:0}}
+/* Tabs + dashboard */
+.tabs{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:18px;padding:4px;border-radius:13px;border:1px solid var(--line);background:rgba(0,0,0,.28)}
+.tabs[hidden]{display:none}
+.tabs::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 6px);border-radius:9px;background:linear-gradient(180deg,rgba(77,163,255,.3),rgba(47,107,255,.14));box-shadow:inset 0 0 0 1px var(--line-hi),0 4px 18px rgba(47,107,255,.24);transition:transform .42s var(--ease-out);pointer-events:none}
+.tabs[data-active="keys"]::before{transform:translateX(calc(100% + 4px))}
+.tab{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:7px;height:38px;border-radius:9px;font-size:12.5px;font-weight:700;letter-spacing:.01em;color:var(--muted);text-decoration:none;transition:color .3s}
+.tab svg{width:14px;height:14px;opacity:.75;transition:opacity .3s,color .3s,transform .3s var(--ease)}
+.tab:hover{color:var(--text)}
+.tab:hover svg{opacity:1}
+.tab.on{color:#fff}
+.tab.on svg{opacity:1;color:var(--acc-text);transform:scale(1.08)}
+.tabs:not([hidden]) + #view{padding-top:20px}
+.tabs:not([hidden]) + #view .eyebrow{margin-top:0}
+.dstats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}
+.dstat{padding:13px 15px;border-radius:13px;border:1px solid var(--line);background:rgba(255,255,255,.025);animation:cardIn .5s var(--ease-out) both}
+.dstat b{display:block;font-size:23px;font-weight:800;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.dstat span{display:block;margin-top:4px;font-size:9.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.dstat.act b{color:#6ee7b7}
+.dstat.exp b{color:#ff9797}
+.klist{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:10px}
+.kitem{position:relative;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.025);animation:cardIn .5s var(--ease-out) both;transition:border-color .3s,transform .35s var(--ease-out),background .3s}
+.kitem:hover{transform:translateY(-2px);border-color:var(--line-hi);background:rgba(255,255,255,.04)}
+.kitem.exp{border-color:rgba(255,120,120,.22)}
+.krow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.kkey{display:inline-flex;align-items:center;gap:8px;max-width:100%;height:auto;padding:0;border:0;background:none;color:#fff;font:inherit;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;font-weight:700;letter-spacing:.04em;cursor:pointer;transition:color .2s}
+.kkey svg{width:14px;height:14px;flex:none;color:var(--dim);transition:color .2s}
+.kitem.exp .kkey{color:#9aa7c2}
+.kkey:hover{color:var(--acc-text)}
+.kkey:hover svg{color:var(--acc-text)}
+.kkey.done,.kkey.done svg{color:#6ee7b7}
+.kpill{display:inline-flex;align-items:center;gap:6px;flex:none;padding:4px 10px;border-radius:999px;font-size:10.5px;font-weight:700;letter-spacing:.02em;transition:background .3s,color .3s,box-shadow .3s}
+.kpill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.kpill.act{background:rgba(110,231,183,.14);color:#6ee7b7;box-shadow:inset 0 0 0 1px rgba(110,231,183,.22)}
+.kpill.act::before{animation:blink 2.4s ease-in-out infinite}
+.kpill.exp{background:rgba(255,120,120,.14);color:#ff9797;box-shadow:inset 0 0 0 1px rgba(255,120,120,.22)}
+.kpill.life{background:rgba(77,163,255,.16);color:var(--acc-text);box-shadow:inset 0 0 0 1px var(--line-hi)}
+.kmeta{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px}
+.ktime{font-size:11px;color:var(--muted);letter-spacing:.01em;font-variant-numeric:tabular-nums}
+.ktime em{font-style:normal;margin-right:5px}
+.ktime b{font-weight:700;color:var(--acc-text)}
+.kitem.exp .ktime b{color:#ff9797}
+.kbar{height:3px;border-radius:9px;background:rgba(255,255,255,.08);margin-top:9px;overflow:hidden}
+.kbar i{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,var(--acc),#6ee7b7);box-shadow:0 0 10px rgba(77,163,255,.5);transition:width .9s linear}
+.kitem.exp .kbar i{background:#ff9797;box-shadow:none}
+.kempty{margin-top:20px;padding:28px 20px;text-align:center;border-radius:16px;border:1px dashed var(--line-hi);background:rgba(255,255,255,.02);animation:cardIn .5s var(--ease-out) both}
+.kempty .ei{width:42px;height:42px;margin:0 auto 12px;display:grid;place-items:center;border-radius:12px;border:1px solid var(--line-hi);background:rgba(77,163,255,.1);color:var(--acc-text)}
+.kempty .ei svg{width:18px;height:18px}
+.kempty .et{font-size:15px;font-weight:700}
+.kempty p{margin-top:6px;font-size:12px;color:var(--muted);line-height:1.5}
+.kempty .start{display:flex;align-items:center;justify-content:center;max-width:220px;margin:16px auto 0;text-decoration:none}
+.kerror{margin-top:18px;padding:16px;border-radius:14px;border:1px solid rgba(255,120,120,.25);background:rgba(255,120,120,.06);font-size:12.5px;color:#ff9797}
+.msg.bad{color:#ff9797}
+html[data-dir="left"]::view-transition-old(root){animation:vtOutL .2s ease both}
+html[data-dir="left"]::view-transition-new(root){animation:vtInL .42s var(--ease-out) both}
+html[data-dir="right"]::view-transition-old(root){animation:vtOutR .2s ease both}
+html[data-dir="right"]::view-transition-new(root){animation:vtInR .42s var(--ease-out) both}
+@keyframes vtOutL{to{opacity:0;transform:translateX(-26px)}}
+@keyframes vtInL{from{opacity:0;transform:translateX(26px)}}
+@keyframes vtOutR{to{opacity:0;transform:translateX(26px)}}
+@keyframes vtInR{from{opacity:0;transform:translateX(-26px)}}
+#view.in-left{animation:viewInL .45s var(--ease-out) both}
+#view.in-right{animation:viewInR .45s var(--ease-out) both}
+@keyframes viewInL{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:none}}
+@keyframes viewInR{from{opacity:0;transform:translateX(-26px)}to{opacity:1;transform:none}}
+html.vt #view,html.vt #view *{animation:none!important}
 ::view-transition-old(root){animation:vtOut .18s ease both}
 ::view-transition-new(root){animation:vtIn .4s var(--ease-out) both}
 @keyframes vtOut{to{opacity:0;transform:translateY(-8px) scale(.99)}}
@@ -199,6 +264,10 @@ h1{font-size:clamp(27px,6.6vw,33px);font-weight:800;letter-spacing:-.03em;line-h
         <div class="game">Rivals</div>
       </div>
     </header>
+    <nav class="tabs" id="tabs" aria-label="Key system sections" hidden>
+      <a class="tab" href="#" data-tab="get"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M16 7l3 3M14 9l2 2"/></svg>Get a key</a>
+      <a class="tab" href="#keys" data-tab="keys"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>My keys</a>
+    </nav>
     <div id="view"></div>
   </main>
   <p class="foot">Cokeboys Script · Never share your key</p>
@@ -216,9 +285,37 @@ const view = document.getElementById("view");
 const USER_RE = /^[A-Za-z0-9_]{2,20}$/;
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let currentUser = null;
-let countdownTimer, navSeq = 0;
+let countdownTimer, dashTimer = null, navSeq = 0, curTab = "";
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const swap = (fn) => { if (document.startViewTransition && !reduced) { try { document.startViewTransition(fn); return; } catch (e) {} } fn(); }
+const rootEl = document.documentElement;
+const tabsEl = document.getElementById("tabs");
+const TAB_ORDER = { get: 0, keys: 1 };
+function setTab(tab) {
+  tabsEl.hidden = !tab;
+  if (tab) tabsEl.dataset.active = tab;
+  tabsEl.querySelectorAll(".tab").forEach((a) => {
+    const on = !!tab && a.dataset.tab === tab;
+    a.classList.toggle("on", on);
+    if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  });
+}
+function setDir(dir) {
+  if (dir) rootEl.dataset.dir = dir; else delete rootEl.dataset.dir;
+}
+const swap = (fn, dir) => {
+  setDir(dir);
+  clearInterval(countdownTimer); countdownTimer = null;
+  clearInterval(dashTimer); dashTimer = null;
+  if (document.startViewTransition && !reduced) {
+    rootEl.classList.add("vt");
+    let t;
+    try { t = document.startViewTransition(fn); }
+    catch (e) { rootEl.classList.remove("vt"); fn(); replay(dir); return; }
+    if (t && t.finished) t.finished.then(() => rootEl.classList.remove("vt"), () => rootEl.classList.remove("vt"));
+    return;
+  }
+  fn(); replay(dir);
+}
 function burst(el) {
   if (reduced) return;
   const cardEl = document.querySelector(".card");
@@ -247,16 +344,28 @@ card.addEventListener("pointermove", (e) => {
   card.style.setProperty("--mx", e.clientX - r.left + "px");
   card.style.setProperty("--my", e.clientY - r.top + "px");
 });
-function replay() { view.style.animation = "none"; void view.offsetWidth; view.style.animation = ""; }
+function replay(dir) {
+  view.className = dir === "left" ? "in-left" : dir === "right" ? "in-right" : "";
+  view.style.animation = "none";
+  void view.offsetWidth;
+  view.style.animation = "";
+}
 let video = "https://www.youtube.com/";
 const icon = {
   arrow: '<svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>',
   shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>',
   check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
   key: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M16 7l3 3M14 9l2 2"/></svg>',
+  copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>',
 };
 const tier = (h) => TIERS.find((t) => t.h === Number(h));
 const watch = (cls = "") => `<a class="watch ${cls}" href="${video}" target="_blank" rel="noopener noreferrer">Watch how (video)</a>`;
+const pad2 = (n) => String(n).padStart(2, "0");
+function leftText(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const d = Math.floor(s / 86400), hh = Math.floor((s % 86400) / 3600), mm = Math.floor((s % 3600) / 60), ss = s % 60;
+  return (d ? d + "d " : "") + pad2(hh) + "h " + pad2(mm) + "m " + pad2(ss) + "s";
+}
 
 async function api(path, body) {
   let r;
@@ -268,6 +377,7 @@ async function api(path, body) {
 }
 
 function userGate(flash, err) {
+  setTab(null);
   view.innerHTML = `
     <div class="eyebrow">Your name</div>
     <h1>Choose a username</h1>
@@ -278,7 +388,6 @@ function userGate(flash, err) {
     </form>
     <p class="msg" id="umsg" role="status"></p>
     <p class="note">${icon.shield}2–20 letters, numbers, or underscores.</p>`;
-  replay();
   const form = document.getElementById("uform"), input = document.getElementById("uname"), um = document.getElementById("umsg");
   if (err) um.textContent = err;
   else if (flash && FLASH[flash]) um.textContent = FLASH[flash];
@@ -293,10 +402,11 @@ function userGate(flash, err) {
   };
 }
 
-function home() {
+function home(flash) {
   view.innerHTML = `
     <h1>Get your key</h1>
     <p class="sub">More checkpoints, longer key.</p>
+    ${flash && FLASH[flash] ? `<p class="msg bad" role="status">${esc(FLASH[flash])}</p>` : ""}
     ${currentUser ? `<p class="who">Signed in as <b>${esc(currentUser)}</b><button type="button" class="link" id="chg">Change</button></p>` : ""}
     <div class="opts">${TIERS.map((t) => `
       <a class="opt" href="#key-${t.h}">
@@ -310,7 +420,6 @@ function home() {
     </div>
     <p class="note">${icon.shield}Complete the steps to claim your key.</p>
     <div class="center">${watch()}</div>`;
-  replay();
   const opts = view.querySelector(".opts");
   if (opts) opts.addEventListener("pointermove", (ev) => {
     const o = ev.target.closest && ev.target.closest(".opt");
@@ -364,7 +473,7 @@ function showKey(msg, key, expiresAt) {
   burst(c);
 }
 
-async function progress(h, flash) {
+async function progress(h, flash, dir) {
   const t = tier(h);
   const back = () => { location.hash = ""; };
   let s;
@@ -373,13 +482,13 @@ async function progress(h, flash) {
     swap(() => {
       view.innerHTML = `<button class="back" type="button" id="back">← Back</button><p class="sub" style="margin-top:18px">${esc(e.message)}</p>`;
       document.getElementById("back").onclick = () => swap(back);
-    });
+    }, dir);
     return;
   }
   if (location.hash !== "#key-" + h) return;
   video = s.video || video;
   s.flash = flash;
-  swap(() => renderProgress(t, s, back));
+  swap(() => renderProgress(t, s, back), dir);
 }
 
 function renderProgress(t, s, back) {
@@ -409,7 +518,6 @@ function renderProgress(t, s, back) {
     <p class="msg" id="msg" role="status"></p>
     <p class="saved">Your progress is saved in this browser.</p>`;
   requestAnimationFrame(() => requestAnimationFrame(() => { const f = document.getElementById("fill"); if (f) f.style.width = (done / t.n) * 100 + "%"; }));
-  replay();
   document.getElementById("back").onclick = () => swap(back);
   const btn = document.getElementById("start"), msg = document.getElementById("msg"), ret = document.getElementById("ret"), flashEl = document.getElementById("flash");
   const label = () => {
@@ -439,20 +547,133 @@ function renderProgress(t, s, back) {
   };
 }
 
+async function dashboard(flash, dir) {
+  let d;
+  try { d = await api("/api/my-keys"); }
+  catch (e) {
+    if (location.hash !== "#keys") return;
+    swap(() => {
+      view.innerHTML = `
+        <div class="eyebrow">Dashboard</div>
+        <h1>My keys</h1>
+        <div class="kerror">${esc(e.message)}</div>
+        <button class="start" type="button" id="dretry" style="margin-top:16px">Try again</button>`;
+      document.getElementById("dretry").onclick = (ev) => {
+        const b = ev.currentTarget; b.disabled = true; b.textContent = "Loading…";
+        dashboard(flash, "");
+      };
+    }, dir);
+    return;
+  }
+  if (location.hash !== "#keys") return;
+  swap(() => renderDash(d.keys || [], flash), dir);
+}
+
+function renderDash(keys, flash) {
+  clearInterval(dashTimer); dashTimer = null;
+  const now = Date.now();
+  const meta = keys.map((k) => {
+    const created = k.created_at ? new Date(k.created_at).getTime() : 0;
+    const exp = k.expires_at ? new Date(k.expires_at).getTime() : null;
+    const life = !!k.is_lifetime || exp === null;
+    const total = !life && created ? Math.max(1000, exp - created) : (Number(k.hours || 0) * 3600000 || 1);
+    return { key: String(k.key), exp, life, total };
+  });
+  const items = meta.map((k, i) => {
+    const ms = k.life ? 0 : k.exp - now;
+    const live = !k.life && ms > 0;
+    const cls = k.life ? "life" : live ? "act" : "exp";
+    const pill = k.life ? "Lifetime" : live ? "Active" : "Expired";
+    const time = k.life ? "<em>Never expires</em>" : live ? "<em>Expires in</em><b>" + leftText(ms) + "</b>" : "<em>Expired</em><b>" + leftText(-ms) + " ago</b>";
+    const pct = k.life ? 100 : Math.max(0, Math.min(100, (ms / k.total) * 100));
+    return '<li class="kitem ' + cls + '" data-i="' + i + '" style="animation-delay:' + Math.min(i * 55, 330) + 'ms">' +
+      '<div class="krow"><button type="button" class="kkey" data-copy="' + esc(k.key) + '" title="Copy key">' + esc(k.key) + icon.copy + '</button><span class="kpill ' + cls + '">' + pill + '</span></div>' +
+      '<div class="kmeta"><span class="ktime">' + time + '</span></div>' +
+      (k.life ? "" : '<div class="kbar"><i style="width:' + pct.toFixed(1) + '%"></i></div>') +
+      '</li>';
+  }).join("");
+  const who = currentUser ? "<b>" + esc(currentUser) + "</b>" : "your username";
+  view.innerHTML = `
+    <div class="eyebrow">Dashboard</div>
+    <h1>My keys</h1>
+    <p class="sub">Keys claimed with ${who}. Only your keys show here.</p>
+    ${flash && FLASH[flash] ? `<p class="msg bad" role="status">${esc(FLASH[flash])}</p>` : ""}
+    ${meta.length ? `
+      <div class="dstats">
+        <div class="dstat act"><b id="dAct">0</b><span>Active</span></div>
+        <div class="dstat exp"><b id="dExp">0</b><span>Expired</span></div>
+      </div>
+      <ul class="klist" id="klist">${items}</ul>` : `
+      <div class="kempty">
+        <div class="ei">${icon.key}</div>
+        <div class="et">No keys yet</div>
+        <p>Claim a key from the “Get a key” tab. It will show here with a live timer.</p>
+        <a class="start" href="#">Get a key</a>
+      </div>`}`;
+  const list = document.getElementById("klist");
+  if (!list) return;
+  list.addEventListener("click", async (ev) => {
+    const b = ev.target.closest && ev.target.closest("button[data-copy]");
+    if (!b) return;
+    const key = b.getAttribute("data-copy");
+    const ok = await copyKey(key);
+    b.classList.toggle("done", ok);
+    b.innerHTML = esc(key) + (ok ? icon.check : icon.copy);
+    clearTimeout(b._t);
+    b._t = setTimeout(() => { b.classList.remove("done"); b.innerHTML = esc(key) + icon.copy; }, 1600);
+  });
+  const tick = () => {
+    const t = Date.now();
+    let act = 0, expired = 0;
+    meta.forEach((k, i) => {
+      const li = list.querySelector('.kitem[data-i="' + i + '"]');
+      if (!li) return;
+      if (k.life) { act++; return; }
+      const ms = k.exp - t;
+      const live = ms > 0;
+      if (live) act++; else expired++;
+      const want = live ? "act" : "exp";
+      if (!li.classList.contains(want)) { li.classList.remove(live ? "exp" : "act"); li.classList.add(want); }
+      const pill = li.querySelector(".kpill");
+      if (pill) {
+        const label = live ? "Active" : "Expired";
+        if (pill.className !== "kpill " + want) pill.className = "kpill " + want;
+        if (pill.textContent !== label) pill.textContent = label;
+      }
+      const time = li.querySelector(".ktime");
+      if (time) time.innerHTML = live ? "<em>Expires in</em><b>" + leftText(ms) + "</b>" : "<em>Expired</em><b>" + leftText(-ms) + " ago</b>";
+      const bar = li.querySelector(".kbar i");
+      if (bar) bar.style.width = (live ? Math.max(0, Math.min(100, (ms / k.total) * 100)) : 0).toFixed(1) + "%";
+    });
+    const a = document.getElementById("dAct"), e = document.getElementById("dExp");
+    if (a) a.textContent = act;
+    if (e) e.textContent = expired;
+  };
+  tick();
+  dashTimer = setInterval(tick, 1000);
+}
+
 async function route() {
   const flash = new URLSearchParams(location.search).get("e");
   if (flash) history.replaceState(null, "", location.pathname + location.hash);
   const k = location.hash.slice(1).match(/^key-(24|12|6)$/);
+  const isDash = location.hash === "#keys";
   const seq = ++navSeq;
   let err = null;
   try { currentUser = (await api("/api/me")).user; } catch (e) { currentUser = null; err = e.message; }
   if (seq !== navSeq) return;
+  const target = currentUser ? (isDash ? "keys" : "get") : "";
+  const dir = target && curTab && target !== curTab ? (TAB_ORDER[target] > TAB_ORDER[curTab] ? "left" : "right") : "";
+  curTab = target;
+  setTab(target || null);
   if (!currentUser) swap(() => userGate(flash, err));
-  else if (k) progress(k[1], flash);
-  else swap(() => home());
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  else if (k) progress(k[1], flash, dir);
+  else if (isDash) dashboard(flash, dir);
+  else swap(() => home(flash), dir);
+  window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
 }
 addEventListener("hashchange", route);
+addEventListener("pageshow", (ev) => { if (ev.persisted) route(); });
 route();
 </script>
 </body>

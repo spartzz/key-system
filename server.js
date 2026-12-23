@@ -192,6 +192,14 @@ app.post("/api/me", limit("me", 30), wrap(async (req, res) => {
   res.json({ user });
 }));
 
+// User dashboard: only the keys claimed with the username saved in this browser. Usernames have no password.
+app.get("/api/my-keys", limit("mykeys", 60), wrap(async (req, res) => {
+  const user = usernameOf(req);
+  if (!user) return res.status(401).json({ error: "Set your username first." });
+  const keys = await sql`select key, hours, created_at, expires_at, is_lifetime from keys where lower(owner) = lower(${user}) order by created_at desc limit 100`;
+  res.json({ user, keys });
+}));
+
 app.post("/api/claim", limit("claim", 30), wrap(async (req, res) => {
   const tier = tierOf(req.body?.tier);
   if (!tier) return res.status(400).json({ error: "Unknown key length." });
@@ -528,7 +536,7 @@ app.get("/admin", wrap(async (req, res) => {
       async function api(url, opts) {
         let r;
         try { r = await fetch(url, opts); } catch (e) { throw new Error("Could not reach the server. Check your connection."); }
-        if (r.status === 401) return (location.href = "/admin/login");
+        if (r.status === 401) { location.href = "/admin/login"; throw new Error("Sign in again."); }
         const d = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(d.error || "The server did not accept that. Try again.");
         return d;
