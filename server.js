@@ -254,7 +254,7 @@ function isAdminReq(req) {
 function adminPage(body) {
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cokeboys admin</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%232f6bff'/%3E%3Cpath d='M13 4 5 14h6l-1 6 8-10h-6z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" href="/favicon.png">
 <meta name="theme-color" content="#04060d">
 <style>
 *{box-sizing:border-box}
