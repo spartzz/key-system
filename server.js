@@ -37,6 +37,11 @@ await sql`create table if not exists keys (key text primary key, hours int not n
   await sql`create index if not exists keys_created_at_idx on keys (created_at desc)`;
 await sql`create table if not exists used_hashes (hash text primary key, used_at timestamptz not null default now())`;
 await sql`create table if not exists tickets (nonce text primary key, cid text not null, tier int not null, step int not null, used boolean not null default false, expires_at timestamptz not null, created_at timestamptz not null default now())`;
+// One username belongs to one browser (cb_cid). The same name, in any upper/lower case, cannot be reused by another browser.
+await sql`create table if not exists users (username text primary key, cid text not null, created_at timestamptz not null default now())`;
+await sql`create unique index if not exists users_username_lower_idx on users (lower(username))`;
+// Old claims: give each existing username to the browser that claimed its first key.
+await sql`insert into users (username, cid) select distinct on (lower(k.owner)) k.owner, p.cid from keys k join progress p on p.key = k.key where k.owner is not null order by lower(k.owner), k.created_at asc on conflict do nothing`;
 
 /* ───────── helpers ───────── */
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O/1/I, so keys are easy to type
@@ -57,6 +62,7 @@ function client(req, res) {
   }
   return cid;
 }
+const userOwned = async (cid, user) => !!(await sql`select 1 from users where lower(username) = lower(${user}) and cid = ${cid}`).length;
 
 const hits = new Map();
 const limit = (name, max) => (req, res, next) => {
@@ -180,22 +186,49 @@ app.get("/done/:tier/:step", limit("done", 30), wrap(async (req, res) => {
   res.redirect(`/${back}`);
 }));
 
-// Simple username. It is not a real login: there is no password. It tells the admin who claimed a key.
+// Username: no password, but each username is locked to the browser that first used it.
+const TAKEN = "That username is already taken. Choose another one.";
 app.get("/api/me", wrap(async (req, res) => {
-  res.json({ user: usernameOf(req) });
+  const cid = client(req, res);
+  const user = usernameOf(req);
+  if (!user) return res.json({ user: null });
+  let owned = await userOwned(cid, user);
+  if (!owned) {
+    // Old cookie from before usernames were locked: keep the name if nobody has it yet.
+    const [existing] = await sql`select 1 from users where lower(username) = lower(${user})`;
+    if (!existing) {
+      try { await sql`insert into users (username, cid) values (${user}, ${cid})`; } catch (e) { if (e.code !== "23505") throw e; }
+      owned = await userOwned(cid, user);
+    }
+  }
+  if (!owned) { res.clearCookie(USER_COOKIE, { path: "/" }); return res.json({ user: null }); }
+  res.json({ user });
 }));
 
 app.post("/api/me", limit("me", 30), wrap(async (req, res) => {
   const user = String(req.body?.user || "").trim();
   if (!USER_RE.test(user)) return res.status(400).json({ error: "Use 2 to 20 letters, numbers, or underscores." });
+  const cid = client(req, res);
+  for (let i = 0; i < 3; i++) {
+    const [existing] = await sql`select username, cid from users where lower(username) = lower(${user})`;
+    if (existing) {
+      if (existing.cid !== cid) return res.status(409).json({ error: TAKEN });
+      break;
+    }
+    try { await sql`insert into users (username, cid) values (${user}, ${cid})`; break; }
+    catch (e) {
+      if (e.code !== "23505") throw e;
+      if (i === 2) return res.status(409).json({ error: TAKEN });
+    }
+  }
   res.cookie(USER_COOKIE, user, { httpOnly: true, secure: req.secure, sameSite: "lax", maxAge: 365 * 864e5, path: "/" });
   res.json({ user });
 }));
 
-// User dashboard: only the keys claimed with the username saved in this browser. Usernames have no password.
+// User dashboard: only the keys claimed with this browser's username.
 app.get("/api/my-keys", limit("mykeys", 60), wrap(async (req, res) => {
-  const user = usernameOf(req);
-  if (!user) return res.status(401).json({ error: "Set your username first." });
+  const user = usernameOf(req), cid = client(req, res);
+  if (!user || !(await userOwned(cid, user))) return res.status(401).json({ error: "Set your username first." });
   const keys = await sql`select key, hours, created_at, expires_at, is_lifetime from keys where lower(owner) = lower(${user}) order by created_at desc limit 100`;
   res.json({ user, keys });
 }));
@@ -205,7 +238,7 @@ app.post("/api/claim", limit("claim", 30), wrap(async (req, res) => {
   if (!tier) return res.status(400).json({ error: "Unknown key length." });
   const cid = client(req, res);
   const user = usernameOf(req);
-  if (!user) return res.status(401).json({ error: "Set your username first." });
+  if (!user || !(await userOwned(cid, user))) return res.status(401).json({ error: "Set your username first." });
   let s = await stateOf(cid, tier);
   if (s.done < TIERS[tier]) return res.status(403).json({ error: "Finish every checkpoint first." });
   if (!s.key) {

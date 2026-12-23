@@ -381,7 +381,7 @@ function userGate(flash, err) {
   view.innerHTML = `
     <div class="eyebrow">Your name</div>
     <h1>Choose a username</h1>
-    <p class="sub">Your username shows with every key you claim. No password is needed.</p>
+    <p class="sub">Your username shows with every key you claim. Pick a name only you use: it gets locked to this browser.</p>
     <form id="uform" class="uform" autocomplete="off">
       <input id="uname" name="username" placeholder="e.g. cokeboy123" maxlength="20" value="${currentUser ? esc(currentUser) : ""}" autocomplete="nickname" required>
       <button class="start" type="submit">Continue</button>
@@ -394,11 +394,11 @@ function userGate(flash, err) {
   form.onsubmit = async (ev) => {
     ev.preventDefault();
     const name = input.value.trim();
-    if (!USER_RE.test(name)) { um.textContent = "Use 2 to 20 letters, numbers, or underscores."; return; }
+    if (!USER_RE.test(name)) { um.textContent = "Use 2 to 20 letters, numbers, or underscores."; um.classList.add("bad"); return; }
     const btn = form.querySelector("button");
-    btn.disabled = true; um.textContent = ""; btn.textContent = "Saving…";
+    btn.disabled = true; um.textContent = ""; um.classList.remove("bad"); btn.textContent = "Saving…";
     try { const d = await api("/api/me", { user: name }); currentUser = d.user; route(); }
-    catch (e) { um.textContent = e.message; btn.disabled = false; btn.textContent = "Continue"; }
+    catch (e) { um.textContent = e.message; um.classList.add("bad"); btn.disabled = false; btn.textContent = "Continue"; }
   };
 }
 
