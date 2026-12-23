@@ -18,7 +18,7 @@
   color-scheme:dark;
 }
 *{box-sizing:border-box;margin:0}
-html{background:var(--bg);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);scroll-padding-top:env(safe-area-inset-top,0px)}
+html{background:var(--bg);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
 body{
   position:relative;min-height:100dvh;display:grid;place-items:center;padding:36px 16px;overflow-x:hidden;
   font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--text);-webkit-font-smoothing:antialiased;
@@ -33,6 +33,8 @@ body::after{width:48vmax;height:48vmax;right:-18vmax;bottom:-20vmax;background:r
 @keyframes drift1{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(8vmax,6vmax,0) scale(1.12)}}
 @keyframes drift2{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(-7vmax,-5vmax,0) scale(1.1)}}
 .wrap{width:min(600px,100%);position:relative;z-index:1}
+.wrap::before{content:"";position:absolute;z-index:-1;inset:-30% -40%;pointer-events:none;background:conic-gradient(from 0deg at 50% 50%,transparent 0deg,rgba(77,163,255,.2) 55deg,transparent 115deg,transparent 180deg,rgba(0,220,255,.13) 240deg,transparent 300deg);filter:blur(48px);animation:spin 26s linear infinite;opacity:.9}
+@keyframes spin{to{transform:rotate(1turn)}}
 .card{
   position:relative;padding:30px;border-radius:24px;border:1px solid var(--line);overflow:hidden;
   background:linear-gradient(160deg,rgba(18,28,54,.9),rgba(8,14,30,.95));
@@ -54,11 +56,14 @@ header{display:flex;align-items:center;gap:14px;padding-bottom:22px;border-botto
 .logo{width:48px;height:53px;object-fit:contain;filter:hue-rotate(165deg) saturate(1.15) drop-shadow(0 0 10px rgba(77,163,255,.35))}
 .brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:17px;letter-spacing:.01em;text-transform:uppercase}
 .brand svg{width:15px;height:15px;color:var(--acc);filter:drop-shadow(0 0 6px rgba(77,163,255,.7))}
-.game{font-size:10px;color:var(--muted);margin-top:4px}
+.game{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--muted);margin-top:4px}
+.game::before{content:"";width:6px;height:6px;border-radius:50%;background:#6ee7b7;box-shadow:0 0 8px #6ee7b7;animation:blink 2.4s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
 
 #view{padding-top:30px;animation:viewIn .5s var(--ease) both}
-h1{font-size:clamp(26px,6.4vw,31px);font-weight:800;letter-spacing:-.025em;line-height:1.1}
-.sub{font-size:13px;color:var(--muted);margin-top:9px}
+h1{font-size:clamp(27px,6.6vw,33px);font-weight:800;letter-spacing:-.03em;line-height:1.08;background:linear-gradient(100deg,#fff 0%,#cfe6ff 35%,#6cb4ff 55%,#fff 80%);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 7s linear infinite}
+@keyframes shine{to{background-position:-200% 0}}
+.sub{font-size:13.5px;line-height:1.5;color:var(--muted);margin-top:10px}
 
 /* Page 1 */
 .opts{display:grid;gap:12px;margin-top:24px}
@@ -72,18 +77,21 @@ h1{font-size:clamp(26px,6.4vw,31px);font-weight:800;letter-spacing:-.025em;line-
 .opt:nth-child(3){animation-delay:.14s}
 .opt::before{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 32%,rgba(140,196,255,.13) 50%,transparent 68%);transform:translateX(-100%);transition:transform .75s var(--ease-out);pointer-events:none}
 .opt:hover::before,.opt:focus-visible::before{transform:translateX(100%)}
-.opt:hover,.opt:focus-visible{transform:translateY(-3px) scale(1.008);border-color:var(--line-hi);background:rgba(77,163,255,.07);box-shadow:0 16px 40px rgba(0,0,0,.5),0 0 36px rgba(47,107,255,.24);outline:none}
+.opt::after{content:"";position:absolute;left:0;top:16%;bottom:16%;width:3px;border-radius:0 3px 3px 0;background:linear-gradient(180deg,#9fdcff,var(--acc));opacity:0;transform:scaleY(.35);transition:opacity .3s,transform .35s var(--ease-out);box-shadow:0 0 12px rgba(77,163,255,.8)}
+.opt:hover::after,.opt:focus-visible::after{opacity:1;transform:none}
+.opt:hover,.opt:focus-visible{transform:translateY(-4px) scale(1.012);border-color:var(--line-hi);background:rgba(77,163,255,.08);box-shadow:0 18px 44px rgba(0,0,0,.55),0 0 40px rgba(47,107,255,.28);outline:none}
 .opt:active{transform:translateY(0) scale(.995)}
 .lv{width:42px;flex:none;object-fit:contain;transition:filter .3s,transform .38s var(--ease-out)}
 .opt:hover .lv{filter:drop-shadow(0 0 12px rgba(77,163,255,.55));transform:scale(1.06)}
 .meta{flex:1;min-width:0}
 .t{font-size:17px;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;flex-wrap:wrap;gap:4px 9px}
-.badge{font-size:9px;font-weight:700;letter-spacing:.01em;color:#04122e;background:linear-gradient(180deg,#6cb4ff,#3f82ff);padding:3px 8px;border-radius:999px}
+.badge{font-size:9px;font-weight:700;letter-spacing:.01em;color:#04122e;background:linear-gradient(180deg,#6cb4ff,#3f82ff);padding:3px 8px;border-radius:999px;animation:badgeGlow 2.8s ease-in-out infinite}
+@keyframes badgeGlow{0%,100%{box-shadow:0 0 0 rgba(108,180,255,0)}50%{box-shadow:0 0 16px rgba(108,180,255,.75)}}
 .s{font-size:12px;color:var(--muted);margin-top:6px}
 .s i{font-style:normal;margin:0 5px;color:var(--dim)}
 .hrs{display:flex;align-items:center;gap:22px;flex:none}
 .num{text-align:center}
-.num b{display:block;font-size:30px;font-weight:600;line-height:1;color:var(--acc-text);text-shadow:0 0 22px rgba(77,163,255,.45)}
+.num b{display:block;font-size:31px;font-weight:800;line-height:1;color:var(--acc-text);text-shadow:0 0 24px rgba(77,163,255,.55)}
 .num small{display:block;margin-top:7px;font-size:8px;font-weight:600;letter-spacing:.2em;color:var(--dim)}
 .go{width:13px;height:13px;color:var(--muted);transition:transform .3s var(--ease),color .3s}
 .opt:hover .go{transform:translate(3px,-3px);color:var(--acc-text)}
@@ -110,6 +118,11 @@ h1{font-size:clamp(26px,6.4vw,31px);font-weight:800;letter-spacing:-.025em;line-
 .cp.lock{opacity:.5}
 .cp.now{border-color:var(--line-hi);box-shadow:0 0 24px rgba(47,107,255,.16)}
 .cp.ok{border-color:rgba(77,163,255,.4)}
+.panel .cp:nth-child(4){animation-delay:.07s}
+.panel .cp:nth-child(5){animation-delay:.14s}
+.panel .cp:nth-child(6){animation-delay:.21s}
+.cp.now .n{background:rgba(77,163,255,.16);color:var(--acc-text);animation:ring 1.8s ease-in-out infinite}
+@keyframes ring{0%,100%{box-shadow:0 0 0 0 rgba(77,163,255,.45)}50%{box-shadow:0 0 0 7px rgba(77,163,255,0)}}
 .n{width:30px;height:30px;flex:none;display:grid;place-items:center;border-radius:8px;font-size:12px;font-weight:700;background:rgba(255,255,255,.07)}
 .ok .n{background:rgba(77,163,255,.18);color:var(--acc-text)}
 .ok .n svg{animation:pop .4s var(--ease-out) both}
@@ -133,18 +146,34 @@ h1{font-size:clamp(26px,6.4vw,31px);font-weight:800;letter-spacing:-.025em;line-
 .start:active{transform:translateY(1px) scale(.995)}
 .start:disabled{opacity:.7;cursor:progress;filter:saturate(.8)}
 .saved{margin-top:12px;text-align:center;font-size:9.5px;color:var(--dim)}
-.msg{margin-top:12px;text-align:center;font-size:12px;color:var(--acc-text);word-break:break-all}
+.msg{margin-top:12px;text-align:center;font-size:12px;color:var(--acc-text);word-break:break-word;animation:fadeUp .35s var(--ease) both}
 .msg:empty{display:none}
-.msg code{display:inline-block;margin-top:4px;padding:8px 12px;border-radius:8px;border:1px solid var(--line-hi);background:rgba(77,163,255,.1);box-shadow:0 0 24px rgba(47,107,255,.2);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;color:#fff;animation:pop .4s var(--ease-out) both}
-.uform{display:grid;gap:12px;margin-top:24px}
-.uform input{height:52px;padding:0 16px;border-radius:12px;border:1px solid var(--line-hi);background:rgba(0,0,0,.35);color:var(--text);font:inherit;font-size:15px;transition:border-color .25s,box-shadow .25s}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.msg .klabel{font-size:9.5px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.msg code{display:inline-block;padding:11px 16px;border-radius:12px;border:1px solid var(--line-hi);background:linear-gradient(180deg,rgba(77,163,255,.16),rgba(47,107,255,.07));box-shadow:0 0 30px rgba(47,107,255,.28),inset 0 1px 0 rgba(255,255,255,.12);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;font-weight:700;letter-spacing:.06em;color:#fff;cursor:pointer;user-select:all;-webkit-user-select:all;animation:pop .45s var(--ease-out) both,keyGlow 2.6s ease-in-out .45s infinite;transition:transform .2s var(--ease),border-color .2s}
+.msg code:hover{transform:translateY(-1px);border-color:var(--acc)}
+.msg code:active{transform:scale(.97)}
+.msg code.copied{border-color:#6ee7b7}
+.msg .exp{margin-top:9px;font-size:11px;color:var(--muted);letter-spacing:.02em}
+@keyframes keyGlow{0%,100%{box-shadow:0 0 24px rgba(47,107,255,.22),inset 0 1px 0 rgba(255,255,255,.12)}50%{box-shadow:0 0 42px rgba(77,163,255,.5),inset 0 1px 0 rgba(255,255,255,.16)}}
+.uform{display:grid;gap:12px;margin-top:24px;animation:cardIn .5s var(--ease-out) both}
+.uform input{height:54px;padding:0 18px;border-radius:14px;border:1px solid var(--line-hi);background:rgba(0,0,0,.35);color:var(--text);font:inherit;font-size:15.5px;letter-spacing:.01em;transition:border-color .25s,box-shadow .25s,background .25s}
+.uform input:hover{border-color:rgba(96,150,255,.55);background:rgba(0,0,0,.45)}
 .uform input::placeholder{color:var(--dim)}
 .uform input:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px rgba(47,107,255,.22),0 0 24px rgba(47,107,255,.18)}
-.who{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;font-size:12px;color:var(--muted)}
+.who{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px;padding:7px 13px;border-radius:999px;border:1px solid var(--line);background:rgba(77,163,255,.06);font-size:12px;color:var(--muted);animation:cardIn .5s var(--ease-out) both}
 .who b{color:var(--acc-text);font-weight:700}
 .link{background:none;border:0;padding:0;font:inherit;font-size:12px;color:var(--muted);cursor:pointer;text-decoration:underline;text-underline-offset:3px;transition:color .2s}
 .link:hover{color:#fff}
 .foot{margin-top:18px;text-align:center;font-size:9.5px;color:var(--dim)}
+.confetti{position:absolute;z-index:5;width:7px;height:11px;border-radius:2px;pointer-events:none;animation:burst .95s var(--ease-out) forwards}
+.ripple{position:absolute;border-radius:50%;pointer-events:none;background:rgba(255,255,255,.38);transform:scale(0);animation:ripple .65s ease-out forwards}
+@keyframes burst{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+@keyframes ripple{to{transform:scale(3.2);opacity:0}}
+::view-transition-old(root){animation:vtOut .18s ease both}
+::view-transition-new(root){animation:vtIn .4s var(--ease-out) both}
+@keyframes vtOut{to{opacity:0;transform:translateY(-8px) scale(.99)}}
+@keyframes vtIn{from{opacity:0;transform:translateY(10px) scale(.99)}}
 :focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:6px}
 @media (max-width:480px){
   .card{padding:22px 18px;border-radius:18px}.opt{padding:14px 16px;gap:14px}.hrs{gap:14px}.num b{font-size:26px}.panel{padding:14px}
@@ -179,6 +208,31 @@ const view = document.getElementById("view");
 const USER_RE = /^[A-Za-z0-9_]{2,20}$/;
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let currentUser = null;
+let countdownTimer, navSeq = 0;
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const swap = (fn) => { if (document.startViewTransition && !reduced) { try { document.startViewTransition(fn); return; } catch (e) {} } fn(); }
+function burst(el) {
+  if (reduced) return;
+  const cardEl = document.querySelector(".card");
+  const r = el.getBoundingClientRect(), cr = cardEl.getBoundingClientRect();
+  const cx = r.left - cr.left + r.width / 2, cy = r.top - cr.top + r.height / 2;
+  const colors = ["#4da3ff", "#9fdcff", "#6ee7b7", "#ffffff", "#2f6bff"];
+  for (let i = 0; i < 22; i++) {
+    const s = document.createElement("span"); s.className = "confetti";
+    const a = (Math.PI * 2 * i) / 22, d = 60 + Math.random() * 90;
+    s.style.cssText = "left:" + cx + "px;top:" + cy + "px;background:" + colors[i % colors.length] + ";--dx:" + (Math.cos(a) * d).toFixed(1) + "px;--dy:" + (Math.sin(a) * d - 30).toFixed(1) + "px;--r:" + Math.round(Math.random() * 540 - 270) + "deg;animation-delay:" + (Math.random() * 0.05).toFixed(2) + "s";
+    cardEl.appendChild(s);
+    setTimeout(() => s.remove(), 1150);
+  }
+}
+document.addEventListener("pointerdown", (ev) => {
+  const b = ev.target.closest && ev.target.closest(".start");
+  if (!b || b.disabled || reduced) return;
+  const r = b.getBoundingClientRect(), size = Math.max(r.width, r.height) * 1.1;
+  const s = document.createElement("span"); s.className = "ripple";
+  s.style.cssText = "width:" + size + "px;height:" + size + "px;left:" + (ev.clientX - r.left - size / 2) + "px;top:" + (ev.clientY - r.top - size / 2) + "px";
+  b.appendChild(s); setTimeout(() => s.remove(), 720);
+});
 const card = document.querySelector(".card");
 card.addEventListener("pointermove", (e) => {
   const r = card.getBoundingClientRect();
@@ -205,7 +259,7 @@ async function api(path, body) {
   return d;
 }
 
-function userGate(flash) {
+function userGate(flash, err) {
   view.innerHTML = `
     <div class="eyebrow">Your name</div>
     <h1>Choose a username</h1>
@@ -218,7 +272,8 @@ function userGate(flash) {
     <p class="note">${icon.shield}2–20 letters, numbers, or underscores.</p>`;
   replay();
   const form = document.getElementById("uform"), input = document.getElementById("uname"), um = document.getElementById("umsg");
-  if (flash && FLASH[flash]) um.textContent = FLASH[flash];
+  if (err) um.textContent = err;
+  else if (flash && FLASH[flash]) um.textContent = FLASH[flash];
   form.onsubmit = async (ev) => {
     ev.preventDefault();
     const name = input.value.trim();
@@ -249,14 +304,48 @@ function home() {
     <div class="center">${watch()}</div>`;
   replay();
   const chg = document.getElementById("chg");
-  if (chg) chg.onclick = () => userGate();
+  if (chg) chg.onclick = () => swap(() => userGate());
+}
+
+async function copyKey(key) {
+  try { await navigator.clipboard.writeText(key); return true; }
+  catch (e) {
+    try {
+      const ta = document.createElement("textarea"); ta.value = key; ta.setAttribute("readonly", "");
+      ta.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+      document.body.appendChild(ta); ta.select(); const ok = document.execCommand("copy"); ta.remove(); return ok;
+    } catch (e2) { return false; }
+  }
 }
 
 function showKey(msg, key, expiresAt) {
-  msg.textContent = "Your key";
-  msg.appendChild(document.createElement("br"));
-  const c = document.createElement("code"); c.textContent = key; msg.appendChild(c);
-  if (expiresAt) { const p = document.createElement("div"); p.textContent = "Expires " + new Date(expiresAt).toLocaleString(); p.style.cssText = "margin-top:8px;font-size:11px;color:var(--muted)"; msg.appendChild(p); }
+  clearInterval(countdownTimer);
+  msg.innerHTML = "";
+  const lab = document.createElement("div"); lab.className = "klabel"; lab.textContent = "Your key";
+  const c = document.createElement("code"); c.textContent = key; c.title = "Click to copy";
+  c.setAttribute("role", "button"); c.tabIndex = 0;
+  const exp = document.createElement("div"); exp.className = "exp";
+  msg.append(lab, c, exp);
+  let reset;
+  const copy = async () => {
+    const ok = await copyKey(key);
+    c.classList.toggle("copied", ok);
+    lab.textContent = ok ? "Copied to clipboard" : "Select the key and copy it";
+    clearTimeout(reset);
+    reset = setTimeout(() => { c.classList.remove("copied"); lab.textContent = "Your key"; }, 1800);
+  };
+  c.onclick = copy;
+  c.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); copy(); } };
+  const tick = () => {
+    if (!expiresAt) { exp.textContent = "This key does not expire."; return; }
+    const ms = new Date(expiresAt).getTime() - Date.now();
+    if (ms <= 0) { exp.textContent = "This key has expired."; clearInterval(countdownTimer); return; }
+    const s = Math.floor(ms / 1000), d = Math.floor(s / 86400), hh = Math.floor((s % 86400) / 3600), mm = Math.floor((s % 3600) / 60), ss = s % 60;
+    exp.textContent = "Expires in " + (d ? d + "d " : "") + hh + "h " + mm + "m " + ss + "s";
+  };
+  tick();
+  if (expiresAt) countdownTimer = setInterval(tick, 1000);
+  burst(c);
 }
 
 async function progress(h, flash) {
@@ -264,8 +353,22 @@ async function progress(h, flash) {
   const back = () => { location.hash = ""; };
   let s;
   try { s = await api("/api/state?tier=" + h); }
-  catch (e) { view.innerHTML = `<button class="back" type="button" id="back">← Back</button><p class="sub" style="margin-top:18px">${e.message}</p>`; document.getElementById("back").onclick = back; return; }
+  catch (e) {
+    swap(() => {
+      view.innerHTML = `<button class="back" type="button" id="back">← Back</button><p class="sub" style="margin-top:18px">${esc(e.message)}</p>`;
+      document.getElementById("back").onclick = () => swap(back);
+    });
+    return;
+  }
+  if (location.hash !== "#key-" + h) return;
   video = s.video || video;
+  s.flash = flash;
+  swap(() => renderProgress(t, s, back));
+}
+
+function renderProgress(t, s, back) {
+  clearInterval(countdownTimer);
+  const h = t.h, flash = s.flash;
   const done = Math.min(s.done, t.n), all = done >= t.n;
   let key = s.key || null;
   view.innerHTML = `
@@ -286,31 +389,37 @@ async function progress(h, flash) {
     </section>
     <p class="ret" id="ret"></p>
     <button class="start" type="button" id="start"></button>
+    <p class="msg" id="flash" role="status"></p>
     <p class="msg" id="msg" role="status"></p>
     <p class="saved">Your progress is saved in this browser.</p>`;
-  requestAnimationFrame(() => requestAnimationFrame(() => { document.getElementById("fill").style.width = (done / t.n) * 100 + "%"; }));
+  requestAnimationFrame(() => requestAnimationFrame(() => { const f = document.getElementById("fill"); if (f) f.style.width = (done / t.n) * 100 + "%"; }));
   replay();
-  document.getElementById("back").onclick = back;
-  const btn = document.getElementById("start"), msg = document.getElementById("msg"), ret = document.getElementById("ret");
+  document.getElementById("back").onclick = () => swap(back);
+  const btn = document.getElementById("start"), msg = document.getElementById("msg"), ret = document.getElementById("ret"), flashEl = document.getElementById("flash");
   const label = () => {
     btn.textContent = key ? "Copy key" : all ? "Claim your key" : "Start checkpoint " + (done + 1);
     ret.textContent = key ? "Your key is ready." : all ? "All checkpoints complete." : "You’ll return here after the checkpoint.";
   };
   label();
-  if (flash && FLASH[flash]) msg.textContent = FLASH[flash];
+  if (flash && FLASH[flash]) flashEl.textContent = FLASH[flash];
   if (key) showKey(msg, key, s.expiresAt);
 
   btn.onclick = async () => {
-    if (key) {
-      try { await navigator.clipboard.writeText(key); btn.textContent = "Copied"; setTimeout(label, 1600); } catch (e) {}
-      return;
-    }
-    btn.disabled = true; msg.textContent = "";
+    if (key) { const c = msg.querySelector("code"); if (c) c.click(); return; }
+    if (btn.disabled) return;
+    btn.disabled = true; msg.innerHTML = ""; flashEl.textContent = "";
+    btn.textContent = all ? "Claiming…" : "Opening…";
     try {
-      if (all) { const d = await api("/api/claim", { tier: t.h }); key = d.key; showKey(msg, d.key, d.expiresAt); label(); }
-      else { const d = await api("/api/start", { tier: t.h }); location.href = d.url; return; }
-    } catch (e) { msg.textContent = e.message; }
-    btn.disabled = false;
+      if (all) {
+        const d = await api("/api/claim", { tier: t.h });
+        if (location.hash !== "#key-" + h) return;
+        key = d.key; showKey(msg, d.key, d.expiresAt); label();
+      } else {
+        const d = await api("/api/start", { tier: t.h });
+        location.href = d.url; return;
+      }
+    } catch (e) { msg.textContent = e.message; label(); }
+    if (location.hash === "#key-" + h) btn.disabled = false;
   };
 }
 
@@ -318,9 +427,13 @@ async function route() {
   const flash = new URLSearchParams(location.search).get("e");
   if (flash) history.replaceState(null, "", location.pathname + location.hash);
   const k = location.hash.slice(1).match(/^key-(24|12|6)$/);
-  try { currentUser = (await api("/api/me")).user; } catch (e) { currentUser = null; }
-  if (!currentUser) { userGate(flash); return; }
-  if (k) progress(k[1], flash); else home();
+  const seq = ++navSeq;
+  let err = null;
+  try { currentUser = (await api("/api/me")).user; } catch (e) { currentUser = null; err = e.message; }
+  if (seq !== navSeq) return;
+  if (!currentUser) swap(() => userGate(flash, err));
+  else if (k) progress(k[1], flash);
+  else swap(() => home());
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 addEventListener("hashchange", route);

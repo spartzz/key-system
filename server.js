@@ -257,13 +257,23 @@ function adminPage(body) {
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:dark}
-body{margin:0;min-height:100vh;position:relative;overflow-x:hidden;background:radial-gradient(60% 46% at 50% 0%,rgba(40,100,255,.2),transparent 70%),radial-gradient(36% 36% at 100% 100%,rgba(0,220,255,.08),transparent 70%),#04060d;color:#f2f6ff;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
-.wrap{max-width:960px;margin:0 auto;padding:36px 20px;animation:rise .6s cubic-bezier(.16,1,.3,1) both}
+body{margin:0;min-height:100vh;position:relative;overflow-x:hidden;background:radial-gradient(60% 46% at 50% 0%,rgba(40,100,255,.2),transparent 70%),radial-gradient(36% 36% at 100% 100%,rgba(0,220,255,.08),transparent 70%),linear-gradient(rgba(96,150,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(96,150,255,.035) 1px,transparent 1px),#04060d;background-size:auto,auto,44px 44px,44px 44px,auto;color:#f2f6ff;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+body::before,body::after{content:"";position:fixed;z-index:0;border-radius:50%;filter:blur(100px);pointer-events:none;opacity:.5}
+body::before{width:52vmax;height:52vmax;left:-18vmax;top:-22vmax;background:radial-gradient(circle,rgba(47,107,255,.55),transparent 62%);animation:drift1 18s ease-in-out infinite alternate}
+body::after{width:44vmax;height:44vmax;right:-16vmax;bottom:-18vmax;background:radial-gradient(circle,rgba(0,220,255,.28),transparent 62%);animation:drift2 22s ease-in-out infinite alternate}
+@keyframes drift1{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(7vmax,5vmax,0) scale(1.12)}}
+@keyframes drift2{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(-6vmax,-4vmax,0) scale(1.1)}}
+.wrap{position:relative;z-index:1;max-width:1040px;margin:0 auto;padding:36px 20px;animation:rise .6s cubic-bezier(.16,1,.3,1) both}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-.card{max-width:380px;margin:12vh auto;padding:30px;border-radius:20px;border:1px solid rgba(96,150,255,.22);background:linear-gradient(165deg,rgba(18,28,54,.94),rgba(8,14,30,.96));box-shadow:0 30px 80px rgba(0,0,0,.65),0 0 90px rgba(47,107,255,.13),inset 0 1px 0 rgba(255,255,255,.06);animation:rise .7s cubic-bezier(.16,1,.3,1) both}
-h1{font-size:24px;letter-spacing:-.02em;margin:0 0 6px}
+.card{position:relative;max-width:380px;margin:12vh auto;padding:30px;border-radius:20px;border:1px solid rgba(96,150,255,.22);background:linear-gradient(165deg,rgba(18,28,54,.9),rgba(8,14,30,.95));-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 30px 80px rgba(0,0,0,.65),0 0 90px rgba(47,107,255,.13),inset 0 1px 0 rgba(255,255,255,.06);animation:rise .7s cubic-bezier(.16,1,.3,1) both;overflow:hidden}
+.card::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,#4da3ff,#9fdcff,#4da3ff,transparent);background-size:200% 100%;animation:borderSlide 5s linear infinite}
+@keyframes borderSlide{to{background-position:-200% 0}}
+.card button[type=submit]{width:100%}
+h1{font-size:26px;letter-spacing:-.025em;margin:0 0 6px;background:linear-gradient(100deg,#fff 0%,#cfe6ff 35%,#6cb4ff 55%,#fff 80%);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 7s linear infinite}
+@keyframes shine{to{background-position:-200% 0}}
 p.sub{color:#8793ad;font-size:13px;margin:0 0 20px}
-input,textarea{width:100%;margin-top:6px;padding:0 12px;border-radius:10px;border:1px solid rgba(96,150,255,.28);background:#04060d;color:#f2f6ff;font-family:inherit;font-size:15px;transition:border-color .25s,box-shadow .25s}
+input,textarea{width:100%;margin-top:6px;padding:0 12px;border-radius:10px;border:1px solid rgba(96,150,255,.28);background:#04060d;color:#f2f6ff;font-family:inherit;font-size:15px;transition:border-color .25s,box-shadow .25s,background .25s}
+input:hover,textarea:hover{border-color:rgba(96,150,255,.5)}
 input{height:44px}
 textarea{padding:10px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;resize:vertical}
 input:focus,textarea:focus{outline:none;border-color:rgba(96,150,255,.7);box-shadow:0 0 0 3px rgba(47,107,255,.2)}
@@ -271,21 +281,49 @@ button{height:42px;padding:0 18px;border:0;border-radius:10px;background:linear-
 button:hover{filter:brightness(1.08);transform:translateY(-1px);box-shadow:0 12px 30px rgba(47,107,255,.5),inset 0 1px 0 rgba(255,255,255,.35)}
 button:active{transform:translateY(1px)}
 button:disabled{opacity:.65;cursor:progress;transform:none}
+.ghost{background:rgba(255,255,255,.05);color:#b9c6e0;border:1px solid rgba(96,150,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.ghost:hover{background:rgba(255,255,255,.09);filter:none;box-shadow:0 8px 20px rgba(0,0,0,.35)}
 .err{color:#ff9797;font-size:13px;margin-top:10px}
 a{color:#8cc4ff}
-.tw{overflow-x:auto;margin-top:16px;border:1px solid rgba(96,150,255,.12);border-radius:14px;background:rgba(255,255,255,.02)}
-table{width:100%;border-collapse:collapse;font-size:13px;min-width:760px}
-th,td{padding:12px 10px;text-align:left;border-bottom:1px solid rgba(255,255,255,.06)}
+.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.actions form{display:flex}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:22px}
+.stat{position:relative;height:auto;text-align:left;padding:14px 16px;border-radius:14px;border:1px solid rgba(96,150,255,.16);background:linear-gradient(165deg,rgba(18,28,54,.7),rgba(8,14,30,.8));color:#f2f6ff;font-weight:600;box-shadow:inset 0 1px 0 rgba(255,255,255,.04);overflow:hidden;transition:border-color .25s,background .25s,transform .25s cubic-bezier(.16,1,.3,1),box-shadow .25s}
+.stat b{display:block;font-size:24px;font-weight:800;letter-spacing:-.02em;color:#8cc4ff;line-height:1.1}
+.stat span{display:block;margin-top:4px;font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#8793ad}
+.stat:hover{transform:translateY(-2px);border-color:rgba(96,150,255,.4);filter:none;box-shadow:0 12px 30px rgba(0,0,0,.4)}
+.stat.on{border-color:rgba(96,150,255,.65);background:linear-gradient(165deg,rgba(47,107,255,.22),rgba(8,14,30,.85));box-shadow:0 0 30px rgba(47,107,255,.22),inset 0 1px 0 rgba(255,255,255,.08)}
+.stat.on b{color:#fff}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:16px}
+.search{position:relative;flex:1;min-width:220px}
+.search input{width:100%;margin:0;padding:0 12px 0 38px;height:44px}
+.search svg{position:absolute;left:13px;top:50%;width:16px;height:16px;margin-top:-8px;color:#5d6881;pointer-events:none}
+.showing{margin-left:auto;font-size:12px;color:#8793ad;white-space:nowrap}
+.showing b{color:#8cc4ff}
+.tw{overflow:auto;max-height:62vh;margin-top:14px;border:1px solid rgba(96,150,255,.14);border-radius:16px;background:rgba(255,255,255,.02);box-shadow:0 20px 50px rgba(0,0,0,.35);overscroll-behavior:contain}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;min-width:900px}
+th,td{padding:12px 14px;text-align:left;border-bottom:1px solid rgba(255,255,255,.06);vertical-align:middle}
+thead th{position:sticky;top:0;z-index:2;background:#0a1122;color:#8793ad;font-weight:600;font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;border-bottom:1px solid rgba(96,150,255,.2);white-space:nowrap}
 tbody tr:last-child td{border-bottom:0}
-th{color:#8793ad;font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.06em}
-tbody tr{transition:background .2s;animation:rowIn .4s cubic-bezier(.16,1,.3,1) both}
-tbody tr:hover{background:rgba(96,150,255,.05)}
+tbody tr{transition:background .2s;animation:rowIn .45s cubic-bezier(.16,1,.3,1) both}
+tbody tr:hover{background:rgba(96,150,255,.06)}
 @keyframes rowIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-td.key{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.02em;color:#dbe7ff}
-.pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700}
-.pill-active{background:rgba(110,231,183,.15);color:#6ee7b7}
-.pill-expired{background:rgba(255,120,120,.15);color:#ff9797}
-.pill-life{background:rgba(77,163,255,.18);color:#8cc4ff;box-shadow:0 0 14px rgba(77,163,255,.25)}
+td.key{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.02em;color:#dbe7ff;white-space:nowrap}
+.copy{display:inline-flex;align-items:center;gap:7px;height:auto;padding:4px 8px;margin:-4px -8px;border-radius:8px;background:transparent;border:1px solid transparent;color:inherit;font:inherit;letter-spacing:inherit;box-shadow:none;cursor:pointer;transition:background .2s,border-color .2s,color .2s}
+.copy svg{width:13px;height:13px;color:#5d6881;transition:color .2s}
+.copy:hover{background:rgba(77,163,255,.12);border-color:rgba(96,150,255,.3);box-shadow:none;transform:none;filter:none}
+.copy:hover svg,.copy.done svg{color:#8cc4ff}
+.copy.done{color:#6ee7b7}
+.owner{display:inline-flex;align-items:center;gap:8px;font-weight:600}
+.owner i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:linear-gradient(140deg,#4da3ff,#2f6bff);color:#fff;font-style:normal;font-size:10px;font-weight:800;text-transform:uppercase;box-shadow:0 0 12px rgba(47,107,255,.45)}
+.owner.none{color:#5d6881;font-weight:500}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap}
+.pill-active{background:rgba(110,231,183,.14);color:#6ee7b7;box-shadow:inset 0 0 0 1px rgba(110,231,183,.22)}
+.pill-expired{background:rgba(255,120,120,.14);color:#ff9797;box-shadow:inset 0 0 0 1px rgba(255,120,120,.22)}
+.pill-life{background:rgba(77,163,255,.18);color:#8cc4ff;box-shadow:inset 0 0 0 1px rgba(77,163,255,.3),0 0 14px rgba(47,107,255,.25)}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.pill-active::before{animation:blink 2.4s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
 .row{display:flex;gap:8px;align-items:center}
 .row input{width:74px;height:34px;margin:0;text-align:center;font-size:13px}
 .row button{height:34px;padding:0 12px;font-size:12px}
@@ -295,7 +333,15 @@ td.key{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.02em;co
 .msg{margin:14px 0 0;font-size:13px;color:#8cc4ff;min-height:20px;opacity:0;transform:translateY(-4px);transition:opacity .25s,transform .25s}
 .msg.show{opacity:1;transform:none}
 .msg.bad{color:#ff9797}
-input#search{max-width:280px;margin-top:16px}
+@media (max-width:640px){
+  .wrap{padding:24px 14px}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .top{align-items:flex-start}
+  .top .actions{width:100%}
+  .top .actions>button,.top .actions>form{flex:1}
+  .top .actions>form button{width:100%}
+  .showing{margin-left:0}
+}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style></head><body><div class="wrap">${body}</div></body></html>`;
 }
@@ -362,20 +408,34 @@ app.get("/admin", wrap(async (req, res) => {
   res.send(adminPage(`
     <div class="top">
       <div><h1>Keys</h1><p class="sub">Cokeboys key system</p></div>
-      <div class="row">
+      <div class="actions">
         <button id="life">Generate lifetime key</button>
-        <form method="POST" action="/admin/logout"><button type="submit" style="background:#1a2235">Sign out</button></form>
+        <form method="POST" action="/admin/logout"><button type="submit" class="ghost">Sign out</button></form>
       </div>
     </div>
-    <input id="search" placeholder="Search a key" style="margin-top:16px">
-    <p class="msg" id="msg"></p>
+    <div class="stats" id="stats">
+      <button type="button" class="stat on" data-f="all"><b id="s-all">–</b><span>Total keys</span></button>
+      <button type="button" class="stat" data-f="active"><b id="s-active">–</b><span>Active</span></button>
+      <button type="button" class="stat" data-f="expired"><b id="s-expired">–</b><span>Expired</span></button>
+      <button type="button" class="stat" data-f="lifetime"><b id="s-lifetime">–</b><span>Lifetime</span></button>
+    </div>
+    <div class="toolbar">
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="search" placeholder="Search by key or user" autocomplete="off" spellcheck="false" aria-label="Search by key or user">
+      </div>
+      <span class="showing" id="showing"></span>
+    </div>
+    <p class="msg" id="msg" role="status"></p>
     <div class="tw"><table>
       <thead><tr><th>Key</th><th>User</th><th>Hours</th><th>Created</th><th>Expires</th><th>Status</th><th>Renew</th><th></th></tr></thead>
       <tbody id="rows"></tbody>
     </table></div>
     <script>
       const msg = document.getElementById("msg"), rows = document.getElementById("rows");
-      let sayTimer;
+      const searchEl = document.getElementById("search"), showing = document.getElementById("showing");
+      const statEls = Array.from(document.querySelectorAll(".stat"));
+      let sayTimer, filter = "all";
       const say = (t, bad) => {
         clearTimeout(sayTimer);
         msg.textContent = t;
@@ -385,16 +445,42 @@ app.get("/admin", wrap(async (req, res) => {
       };
       let all = [];
       const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      const iconCopy = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>';
+      const iconCheck = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+      const isExpired = (k) => !k.is_lifetime && new Date(k.expires_at) <= new Date();
+      const state = (k) => k.is_lifetime ? "lifetime" : isExpired(k) ? "expired" : "active";
+      function counts() {
+        const c = { active: 0, expired: 0, lifetime: 0 };
+        all.forEach((k) => { c[state(k)]++; });
+        document.getElementById("s-all").textContent = all.length;
+        document.getElementById("s-active").textContent = c.active;
+        document.getElementById("s-expired").textContent = c.expired;
+        document.getElementById("s-lifetime").textContent = c.lifetime;
+      }
+      function ownerCell(k) {
+        if (k.owner) return '<span class="owner"><i>' + esc(k.owner.charAt(0)) + '</i>' + esc(k.owner) + '</span>';
+        if (k.is_lifetime) return '<span class="owner"><i>a</i>Admin</span>';
+        return '<span class="owner none">—</span>';
+      }
       function render() {
-        const q = document.getElementById("search").value.trim().toUpperCase();
-        const list = q ? all.filter((k) => k.key.includes(q)) : all;
-        rows.innerHTML = list.map((k) => {
-          const expired = !k.is_lifetime && new Date(k.expires_at) <= new Date();
-          const status = k.is_lifetime ? '<span class="pill pill-life">Lifetime</span>' : expired ? '<span class="pill pill-expired">Expired</span>' : '<span class="pill pill-active">Active</span>';
-          return '<tr><td class="key">' + esc(k.key) + '</td><td>' + (k.owner ? esc(k.owner) : (k.is_lifetime ? "Admin" : "—")) + '</td><td>' + (k.is_lifetime ? "—" : k.hours) + '</td><td>' + new Date(k.created_at).toLocaleString() + '</td><td>' + (k.is_lifetime ? "Never" : new Date(k.expires_at).toLocaleString()) + '</td><td>' + status + '</td>' +
-            '<td><div class="row"><input type="number" min="1" max="8760" value="24" id="h-' + k.key + '"><button onclick="renew(\\'' + k.key + '\\')">Renew</button></div></td>' +
-            '<td><button class="danger" onclick="del(\\'' + k.key + '\\')">Delete</button></td></tr>';
-        }).join("") || '<tr><td colspan="8" style="color:#8793ad">No keys yet.</td></tr>';
+        counts();
+        const q = searchEl.value.trim().toUpperCase();
+        const list = all.filter((k) => (filter === "all" || state(k) === filter) && (!q || k.key.toUpperCase().includes(q) || (k.owner || "").toUpperCase().includes(q)));
+        const total = all.length;
+        showing.innerHTML = total && list.length === total ? "Showing all " + total + " key" + (total === 1 ? "" : "s") : "Showing <b>" + list.length + "</b> of " + total + " key" + (total === 1 ? "" : "s");
+        rows.innerHTML = list.map((k, i) => {
+          const st = state(k);
+          const pill = st === "lifetime" ? '<span class="pill pill-life">Lifetime</span>' : st === "expired" ? '<span class="pill pill-expired">Expired</span>' : '<span class="pill pill-active">Active</span>';
+          return '<tr style="animation-delay:' + Math.min(i * 22, 330) + 'ms">' +
+            '<td class="key"><button type="button" class="copy" data-act="copy" data-key="' + esc(k.key) + '" title="Copy key">' + esc(k.key) + iconCopy + '</button></td>' +
+            '<td>' + ownerCell(k) + '</td>' +
+            '<td>' + (k.is_lifetime ? "—" : k.hours) + '</td>' +
+            '<td>' + new Date(k.created_at).toLocaleString() + '</td>' +
+            '<td>' + (k.is_lifetime ? "Never" : new Date(k.expires_at).toLocaleString()) + '</td>' +
+            '<td>' + pill + '</td>' +
+            '<td><div class="row"><input type="number" min="1" max="8760" value="24" data-h="' + esc(k.key) + '" aria-label="Hours"><button type="button" data-act="renew" data-key="' + esc(k.key) + '">Renew</button></div></td>' +
+            '<td><button type="button" class="danger" data-act="del" data-key="' + esc(k.key) + '">Delete</button></td></tr>';
+        }).join("") || '<tr><td colspan="8" style="color:#8793ad;padding:22px 14px">' + (total ? "No keys match your search." : "No keys yet.") + '</td></tr>';
       }
       async function api(url, opts) {
         let r;
@@ -408,21 +494,67 @@ app.get("/admin", wrap(async (req, res) => {
         const d = await api("/api/admin/keys");
         all = d.keys; render();
       }
-      async function renew(key) {
-        const hours = Number(document.getElementById("h-" + key).value);
+      function mark(btn, ok) {
+        if (!btn) return;
+        const key = esc(btn.getAttribute("data-key"));
+        btn.classList.toggle("done", ok);
+        btn.innerHTML = key + (ok ? iconCheck : iconCopy);
+        setTimeout(() => { btn.classList.remove("done"); btn.innerHTML = key + iconCopy; }, 1600);
+      }
+      async function copyKey(key, btn) {
+        let ok = false;
+        try { await navigator.clipboard.writeText(key); ok = true; }
+        catch (e) {
+          try {
+            const ta = document.createElement("textarea"); ta.value = key; ta.setAttribute("readonly", "");
+            ta.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+            document.body.appendChild(ta); ta.select(); ok = document.execCommand("copy"); ta.remove();
+          } catch (e2) {}
+        }
+        mark(btn, ok);
+        say(ok ? "Copied " + key : "Could not copy. Select the key and copy it.");
+      }
+      async function renew(key, btn) {
+        const input = rows.querySelector('input[data-h="' + key + '"]');
+        const hours = Number(input && input.value);
         if (!Number.isFinite(hours) || hours <= 0 || hours > 8760) return say("Enter a number of hours between 1 and 8760.", true);
+        if (btn) { btn.disabled = true; btn.textContent = "…"; }
         try {
           await api("/api/admin/keys/" + key + "/renew", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ hours }) });
           say("Renewed " + key); await load();
-        } catch (e) { say(e.message, true); }
+        } catch (e) { say(e.message, true); if (btn) { btn.disabled = false; btn.textContent = "Renew"; } }
       }
-      async function del(key) {
+      async function del(key, btn) {
         if (!confirm("Delete " + key + "? This cannot be undone.")) return;
+        if (btn) btn.disabled = true;
         try {
           await api("/api/admin/keys/" + key, { method: "DELETE" });
           say("Deleted " + key); await load();
-        } catch (e) { say(e.message, true); }
+        } catch (e) { say(e.message, true); if (btn) btn.disabled = false; }
       }
+      rows.addEventListener("click", (ev) => {
+        const b = ev.target.closest("button[data-act]");
+        if (!b) return;
+        const key = b.getAttribute("data-key"), act = b.getAttribute("data-act");
+        if (act === "copy") copyKey(key, b);
+        else if (act === "renew") renew(key, b);
+        else if (act === "del") del(key, b);
+      });
+      rows.addEventListener("keydown", (ev) => {
+        if (ev.key !== "Enter") return;
+        const input = ev.target.closest && ev.target.closest("input[data-h]");
+        if (!input) return;
+        ev.preventDefault();
+        const key = input.getAttribute("data-h");
+        renew(key, rows.querySelector('button[data-act="renew"][data-key="' + key + '"]'));
+      });
+      statEls.forEach((el) => {
+        el.onclick = () => {
+          filter = el.getAttribute("data-f");
+          statEls.forEach((x) => x.classList.toggle("on", x === el));
+          render();
+        };
+      });
       document.getElementById("life").onclick = async (ev) => {
         const btn = ev.currentTarget;
         if (btn.disabled) return;
@@ -436,7 +568,7 @@ app.get("/admin", wrap(async (req, res) => {
         } catch (e) { say(e.message, true); }
         btn.textContent = label; btn.disabled = false;
       };
-      document.getElementById("search").oninput = render;
+      searchEl.oninput = render;
       load().catch((e) => say(e.message, true));
     </script>`));
 }));
