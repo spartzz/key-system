@@ -245,6 +245,11 @@ h1{font-size:clamp(27px,6.6vw,33px);font-weight:800;letter-spacing:-.03em;line-h
 .plan .pdesc{font-size:11.5px;color:var(--muted);margin-top:4px}
 .plan .pprice{flex:none;font-size:28px;font-weight:800;letter-spacing:-.02em;color:var(--acc-text);text-shadow:0 0 24px rgba(77,163,255,.55);font-variant-numeric:tabular-nums}
 .plan.best .pprice{color:#fff}
+/* Falling money in the Pricing tab */
+.money{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.card > header,.card > .tabs,.card > #view{position:relative;z-index:1}
+.coin{position:absolute;top:-14%;line-height:1;user-select:none;-webkit-user-select:none;pointer-events:none;will-change:transform,top;filter:drop-shadow(0 4px 8px rgba(0,0,0,.45));animation:coinFall 4s linear forwards}
+@keyframes coinFall{0%{top:-14%;transform:translateX(0) rotate(0deg);opacity:0}10%{opacity:1}88%{opacity:1}100%{top:106%;transform:translateX(var(--drift,0px)) rotate(var(--spin,360deg));opacity:0}}
 html[data-dir="left"]::view-transition-old(root){animation:vtOutL .2s ease both}
 html[data-dir="left"]::view-transition-new(root){animation:vtInL .42s var(--ease-out) both}
 html[data-dir="right"]::view-transition-old(root){animation:vtOutR .2s ease both}
@@ -323,6 +328,7 @@ const swap = (fn, dir) => {
   setDir(dir);
   clearInterval(countdownTimer); countdownTimer = null;
   clearInterval(dashTimer); dashTimer = null;
+  stopMoney();
   if (document.startViewTransition && !reduced) {
     rootEl.classList.add("vt");
     let t;
@@ -670,6 +676,38 @@ function renderDash(keys, flash) {
   dashTimer = setInterval(tick, 1000);
 }
 
+let moneyTimer = null;
+function stopMoney() {
+  clearInterval(moneyTimer); moneyTimer = null;
+  const box = document.querySelector(".money");
+  if (box) box.remove();
+}
+function startMoney() {
+  stopMoney();
+  const cardEl = document.querySelector(".card");
+  const box = document.createElement("div");
+  box.className = "money";
+  box.setAttribute("aria-hidden", "true");
+  cardEl.appendChild(box);
+  if (reduced) return;
+  const bills = ["💵", "💰", "💸", "🪙"];
+  const spawn = () => {
+    const dur = 3.2 + Math.random() * 2.6;
+    const s = document.createElement("span");
+    s.className = "coin";
+    s.textContent = bills[Math.floor(Math.random() * bills.length)];
+    s.style.left = (Math.random() * 100).toFixed(1) + "%";
+    s.style.fontSize = (15 + Math.random() * 14).toFixed(0) + "px";
+    s.style.animationDuration = dur.toFixed(2) + "s";
+    s.style.setProperty("--drift", (Math.random() * 90 - 45).toFixed(0) + "px");
+    s.style.setProperty("--spin", (Math.random() * 420 - 210).toFixed(0) + "deg");
+    box.appendChild(s);
+    setTimeout(() => s.remove(), dur * 1000 + 120);
+  };
+  for (let i = 0; i < 5; i++) setTimeout(spawn, i * 170);
+  moneyTimer = setInterval(spawn, 340);
+}
+
 const PLANS = [
   { name: "1 Week Key", desc: "Lasts 7 days after you claim it.", price: 1, icon: icon.key },
   { name: "1 Month Key", desc: "Lasts 30 days after you claim it.", price: 4, icon: icon.key },
@@ -700,6 +738,7 @@ function pricing() {
     o.style.setProperty("--x", ev.clientX - r.left + "px");
     o.style.setProperty("--y", ev.clientY - r.top + "px");
   });
+  startMoney();
 }
 
 async function route() {
