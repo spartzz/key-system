@@ -122,6 +122,11 @@ app.post("/api/start", limit("start", 30), wrap(async (req, res) => {
   const tier = tierOf(req.body?.tier);
   if (!tier) return res.status(400).json({ error: "Unknown key length." });
   const cid = client(req, res);
+  const user = usernameOf(req);
+  if (user && (await userOwned(cid, user))) {
+    const [active] = await sql`select 1 from keys where lower(owner) = lower(${user}) and key not in (select key from gifts) and (is_lifetime or expires_at > now()) limit 1`;
+    if (active) return res.status(409).json({ error: "You already have an active key. Wait for it to expire before you make a new one." });
+  }
   const s = await stateOf(cid, tier);
   if (s.done >= TIERS[tier]) return res.status(400).json({ error: "All checkpoints are already complete." });
   await sql`insert into progress (cid, tier) values (${cid}, ${tier}) on conflict do nothing`;
@@ -248,6 +253,9 @@ app.post("/api/claim", limit("claim", 30), wrap(async (req, res) => {
   let s = await stateOf(cid, tier);
   if (s.done < TIERS[tier]) return res.status(403).json({ error: "Finish every checkpoint first." });
   if (!s.key) {
+    // A user may only generate one key at a time. Wait for the last generated key to expire.
+    const [active] = await sql`select 1 from keys where lower(owner) = lower(${user}) and key not in (select key from gifts) and (is_lifetime or expires_at > now()) limit 1`;
+    if (active) return res.status(409).json({ error: "You already have an active key. Wait for it to expire before you make a new one." });
     for (let i = 0; i < 8; i++) {
       const key = makeKey();
       try { await sql`insert into keys (key, hours, expires_at, owner) values (${key}, ${tier}, now() + make_interval(hours => ${tier}), ${user})`; }
