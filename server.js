@@ -39,6 +39,8 @@ await sql`create table if not exists used_hashes (hash text primary key, used_at
 await sql`create table if not exists tickets (nonce text primary key, cid text not null, tier int not null, step int not null, used boolean not null default false, expires_at timestamptz not null, created_at timestamptz not null default now())`;
 // User feedback: messages and suggestions from the public page, shown on the admin page.
 await sql`create table if not exists feedback (id serial primary key, username text not null, body text not null, created_at timestamptz not null default now())`;
+// Keys the admin gifted to a user. The public page shows unseen gifts first.
+await sql`create table if not exists gifts (id serial primary key, username text not null, key text not null, created_at timestamptz not null default now(), seen_at timestamptz)`;
 // One username belongs to one browser (cb_cid). The same name, in any upper/lower case, cannot be reused by another browser.
 await sql`create table if not exists users (username text primary key, cid text not null, created_at timestamptz not null default now())`;
 await sql`create unique index if not exists users_username_lower_idx on users (lower(username))`;
@@ -270,6 +272,23 @@ app.post("/api/feedback", limit("feedback", 10), wrap(async (req, res) => {
   res.json({ ok: true });
 }));
 
+// Gift from the owner: the newest unseen gift for this signed-in user.
+app.get("/api/gift", limit("giftcheck", 120), wrap(async (req, res) => {
+  const user = usernameOf(req), cid = client(req, res);
+  if (!user || !(await userOwned(cid, user))) return res.json({ gift: null });
+  const [g] = await sql`select g.id, g.key, g.created_at, k.hours, k.expires_at, k.is_lifetime from gifts g left join keys k on k.key = g.key where lower(g.username) = lower(${user}) and g.seen_at is null order by g.created_at desc limit 1`;
+  res.json({ gift: g || null });
+}));
+
+app.post("/api/gift/:id/seen", limit("giftseen", 120), wrap(async (req, res) => {
+  const user = usernameOf(req), cid = client(req, res);
+  if (!user || !(await userOwned(cid, user))) return res.status(401).json({ error: "Set your username first." });
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id < 1) return res.status(400).json({ error: "That gift was not found." });
+  await sql`update gifts set seen_at = now() where id = ${id} and lower(username) = lower(${user}) and seen_at is null`;
+  res.json({ ok: true });
+}));
+
 // For your script: GET /api/validate?key=CKBY-ABC-123
 app.get("/api/validate", limit("validate", 60), wrap(async (req, res) => {
   res.set("Access-Control-Allow-Origin", "*");
@@ -406,6 +425,12 @@ td.key{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.02em;co
 .fbtext{margin:10px 0 0;font-size:13px;line-height:1.55;color:var(--text);white-space:pre-wrap;word-break:break-word}
 .fbcard .danger{margin-top:12px;height:32px;padding:0 12px;font-size:12px}
 .fbempty{color:var(--muted);padding:18px 16px;border:1px dashed var(--line-hi);border-radius:14px;font-size:13px}
+.ugrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-top:12px}
+.ucard{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:linear-gradient(180deg,#fbfdff,#eef5ff);box-shadow:0 6px 16px rgba(30,60,120,.08),inset 0 2px 0 #fff;animation:rowIn .45s var(--ease-out) both}
+.umeta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.umeta time{margin-left:auto;font-size:11px;color:var(--muted)}
+.ustat{font-size:11.5px;color:var(--muted)}
+.ucard button{align-self:flex-start;height:34px;padding:0 12px;font-size:12px}
 dialog.gen{width:min(380px,calc(100vw - 32px));padding:0;border-radius:18px;border:1px solid var(--line);background:linear-gradient(160deg,rgba(255,255,255,.98),rgba(240,247,255,.99));color:var(--text);box-shadow:0 30px 90px rgba(30,60,120,.28),0 0 80px rgba(140,185,255,.25);animation:pop .3s var(--ease-out)}
 dialog.gen::backdrop{background:rgba(23,36,59,.35);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 dialog.gen form{padding:24px}
@@ -551,6 +576,10 @@ app.get("/admin", wrap(async (req, res) => {
       <thead><tr><th>Key</th><th>User</th><th>Hours</th><th>Created</th><th>Expires</th><th>Status</th><th>Renew</th><th></th></tr></thead>
       <tbody id="rows"></tbody>
     </table></div>
+    <section class="fbs" aria-label="Users">
+      <div class="fbhead"><h2 class="fbh">Users</h2><span class="showing" id="ushowing"></span></div>
+      <div class="fblist" id="ulist"><div class="loading">Loading users…</div></div>
+    </section>
     <section class="fbs" aria-label="Feedback">
       <div class="fbhead"><h2 class="fbh">Feedback</h2><span class="showing" id="fbshowing"></span></div>
       <div class="fblist" id="fblist"><div class="loading">Loading feedback…</div></div>
@@ -571,6 +600,26 @@ app.get("/admin", wrap(async (req, res) => {
         <div class="genactions">
           <button type="button" class="ghost" id="genCancel">Cancel</button>
           <button type="submit" id="genGo">Generate</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="gift" class="gen" aria-label="Gift a key">
+      <form id="giftForm" novalidate>
+        <h2>Gift a key</h2>
+        <p class="sub">Give a key to <b id="giftWho"></b>. They will see it first when they open the website again.</p>
+        <div class="genrow">
+          <input id="giftAmt" type="number" min="1" step="1" value="1" required inputmode="numeric" aria-label="Amount">
+          <select id="giftUnit" aria-label="Unit">
+            <option value="hours">Hours</option>
+            <option value="days" selected>Days</option>
+            <option value="months">Months</option>
+            <option value="lifetime">Lifetime</option>
+          </select>
+        </div>
+        <p class="hint" id="giftHint"></p>
+        <div class="genactions">
+          <button type="button" class="ghost" id="giftCancel">Cancel</button>
+          <button type="submit" id="giftGo">Send gift</button>
         </div>
       </form>
     </dialog>
@@ -766,10 +815,66 @@ app.get("/admin", wrap(async (req, res) => {
         try { await api("/api/admin/feedback/" + id, { method: "DELETE" }); say("Deleted the feedback"); await loadFb(); }
         catch (e) { say(e.message, true); b.disabled = false; }
       });
+      const uList = document.getElementById("ulist"), uShowing = document.getElementById("ushowing");
+      let users = [];
+      function renderUsers() {
+        uShowing.textContent = users.length ? users.length + " user" + (users.length === 1 ? "" : "s") : "";
+        uList.innerHTML = users.length ? '<div class="ugrid">' + users.map((u, i) =>
+          '<article class="ucard" style="animation-delay:' + Math.min(i * 22, 330) + 'ms">' +
+          '<div class="umeta"><span class="owner"><i>' + esc(String(u.username || "?").charAt(0)) + '</i>' + esc(u.username) + '</span><time>' + new Date(u.created_at).toLocaleDateString() + '</time></div>' +
+          '<div class="ustat">' + (Number(u.key_count) || 0) + ' key' + (Number(u.key_count) === 1 ? '' : 's') + '</div>' +
+          '<button type="button" data-gift="' + esc(u.username) + '">🎁 Gift a key</button></article>'
+        ).join("") + '</div>' : '<div class="fbempty">No users yet.</div>';
+      }
+      async function loadUsers() {
+        const d = await api("/api/admin/users");
+        users = d.users || [];
+        renderUsers();
+      }
+      const gift = document.getElementById("gift"), giftForm = document.getElementById("giftForm");
+      const giftAmt = document.getElementById("giftAmt"), giftUnit = document.getElementById("giftUnit");
+      const giftHint = document.getElementById("giftHint"), giftGo = document.getElementById("giftGo"), giftWho = document.getElementById("giftWho");
+      let giftTarget = "";
+      function giftTip(bad, text) {
+        const life = giftUnit.value === "lifetime";
+        giftAmt.disabled = life;
+        giftHint.classList.toggle("bad", !!bad);
+        giftHint.textContent = bad ? text : life ? "This key never expires." : "1 month = 30 days.";
+      }
+      giftUnit.onchange = () => giftTip(false);
+      giftAmt.oninput = () => { if (giftHint.classList.contains("bad")) giftTip(false); };
+      document.getElementById("giftCancel").onclick = () => gift.close();
+      gift.addEventListener("click", (ev) => { if (ev.target === gift) gift.close(); });
+      giftForm.onsubmit = async (ev) => {
+        ev.preventDefault();
+        if (giftGo.disabled || !giftTarget) return;
+        const unit = giftUnit.value, amount = Number(giftAmt.value);
+        if (unit !== "lifetime" && (!Number.isInteger(amount) || amount < 1 || amount > MAX[unit])) return giftTip(true, "Enter a whole number from 1 to " + MAX[unit] + " " + unit + ".");
+        giftGo.disabled = true;
+        const label = giftGo.textContent; giftGo.textContent = "Sending…";
+        try {
+          const d = await api("/api/admin/users/" + encodeURIComponent(giftTarget) + "/gift", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ amount, unit }) });
+          gift.close();
+          say("Gifted " + d.key + " to " + giftTarget);
+          await Promise.all([load(), loadUsers()]);
+        } catch (e) { giftTip(true, e.message); }
+        giftGo.textContent = label; giftGo.disabled = false;
+      };
+      uList.addEventListener("click", (ev) => {
+        const b = ev.target.closest("button[data-gift]");
+        if (!b) return;
+        giftTarget = b.getAttribute("data-gift");
+        giftWho.textContent = giftTarget;
+        giftAmt.value = 1; giftUnit.value = "days";
+        giftGo.disabled = false; giftGo.textContent = "Send gift";
+        giftTip(false);
+        gift.showModal(); giftAmt.focus(); giftAmt.select();
+      });
       searchEl.oninput = () => render();
       rows.innerHTML = '<tr><td colspan="8" class="loading">Loading keys…</td></tr>';
       load().catch((e) => { rows.innerHTML = ''; say(e.message, true); });
       loadFb().catch((e) => { fbList.innerHTML = ''; say(e.message, true); });
+      loadUsers().catch((e) => { uList.innerHTML = ''; say(e.message, true); });
     </script>`));
 }));
 
@@ -778,6 +883,39 @@ function requireAdminApi(req, res, next) { if (!isAdminReq(req)) return res.stat
 app.get("/api/admin/keys", requireAdminApi, wrap(async (req, res) => {
   const rows = await sql`select key, hours, created_at, expires_at, is_lifetime, owner from keys order by created_at desc limit 500`;
   res.json({ keys: rows });
+}));
+
+app.get("/api/admin/users", requireAdminApi, wrap(async (req, res) => {
+  const rows = await sql`select u.username, u.created_at, (select count(*)::int from keys k where lower(k.owner) = lower(u.username)) as key_count from users u order by u.created_at desc limit 500`;
+  res.json({ users: rows });
+}));
+
+// Give a user a key for any length of time. The key also shows in their My keys tab.
+app.post("/api/admin/users/:username/gift", requireAdminApi, wrap(async (req, res) => {
+  const name = String(req.params.username || "");
+  const [u] = await sql`select username from users where lower(username) = lower(${name})`;
+  if (!u) return res.status(404).json({ error: "That user was not found." });
+  const owner = u.username;
+  const unit = String(req.body?.unit || "");
+  let hours = 0, lifetime = false;
+  if (unit === "lifetime") lifetime = true;
+  else {
+    const max = UNIT_MAX[unit];
+    const amount = Number(req.body?.amount);
+    if (!max) return res.status(400).json({ error: "Choose hours, days, months, or lifetime." });
+    if (!Number.isInteger(amount) || amount < 1 || amount > max) return res.status(400).json({ error: `Enter a whole number from 1 to ${max} ${unit}.` });
+    hours = amount * UNIT_HOURS[unit];
+  }
+  for (let i = 0; i < 8; i++) {
+    const key = makeKey();
+    try {
+      if (lifetime) await sql`insert into keys (key, hours, expires_at, is_lifetime, owner) values (${key}, 0, null, true, ${owner})`;
+      else await sql`insert into keys (key, hours, expires_at, owner) values (${key}, ${hours}, now() + make_interval(hours => ${hours}), ${owner})`;
+    } catch (e) { if (e.code === "23505") continue; throw e; }
+    await sql`insert into gifts (username, key) values (${owner}, ${key})`;
+    return res.json({ key, hours, lifetime, username: owner });
+  }
+  res.status(500).json({ error: "Could not create a key. Try again." });
 }));
 
 app.get("/api/admin/feedback", requireAdminApi, wrap(async (req, res) => {

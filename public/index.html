@@ -260,6 +260,24 @@ h1{font-size:clamp(27px,6.6vw,33px);font-weight:800;letter-spacing:-.03em;line-h
 .card > header,.card > .tabs,.card > #view{position:relative;z-index:1}
 .coin{position:absolute;top:-14%;line-height:1;user-select:none;-webkit-user-select:none;pointer-events:none;will-change:transform,top;filter:drop-shadow(0 4px 8px rgba(0,0,0,.45));animation:coinFall 4s linear forwards}
 @keyframes coinFall{0%{top:-14%;transform:translateX(0) rotate(0deg);opacity:0}10%{opacity:1}88%{opacity:1}100%{top:106%;transform:translateX(var(--drift,0px)) rotate(var(--spin,360deg));opacity:0}}
+/* Gift popup from the owner */
+.giftwrap{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(23,36,59,.42);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);animation:viewIn .35s var(--ease-out) both}
+.giftwrap[hidden]{display:none}
+.giftbox{position:relative;width:min(430px,100%);padding:28px 24px;border-radius:22px;border:1px solid var(--line);text-align:center;background:linear-gradient(160deg,#fff,#eef5ff);box-shadow:0 30px 90px rgba(30,60,120,.34),0 0 90px rgba(140,185,255,.3),inset 0 2px 0 #fff;animation:rise .5s var(--ease-out) both;overflow:hidden}
+.giftbox::before{content:"";position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--acc),#2e9e5b,var(--acc),transparent);background-size:200% 100%;animation:borderSlide 5s linear infinite}
+.giftbox .gi{font-size:46px;line-height:1;animation:xmasBob 3s ease-in-out infinite}
+.giftbox h2{margin-top:12px;font-size:clamp(22px,6vw,28px);font-weight:800;letter-spacing:-.03em;color:#d7263d;text-shadow:0 2px 0 #fff,0 4px 12px rgba(30,60,120,.18)}
+.giftbox p{margin-top:8px;font-size:13px;line-height:1.5;color:var(--muted)}
+.giftbox p b{color:var(--text)}
+.giftkey{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:18px;padding:14px 16px;border-radius:14px;border:1px dashed var(--line-hi);background:#fff;box-shadow:0 6px 16px rgba(30,60,120,.08)}
+.giftkey code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:19px;font-weight:700;letter-spacing:.04em;color:#17243b}
+.giftkey button{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:10px;border:0;background:linear-gradient(180deg,#ff5a6e,#c8203a);color:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 6px 18px rgba(214,38,57,.3),inset 0 2px 0 rgba(255,255,255,.8);transition:transform .2s var(--ease-out),filter .2s,background .2s}
+.giftkey button:hover{filter:brightness(1.07);transform:translateY(-1px)}
+.giftkey button svg{width:14px;height:14px}
+.giftkey button.done{background:linear-gradient(180deg,#34c984,#0e9f6e)}
+.giftexp{margin-top:10px;font-size:11.5px;color:var(--muted)}
+.giftclose{margin-top:16px;width:100%;height:42px;border-radius:10px;border:1px solid var(--line-hi);background:#fff;color:var(--muted);font:inherit;font-weight:700;font-size:13px;cursor:pointer;box-shadow:inset 0 2px 0 #fff,0 4px 12px rgba(30,60,120,.08)}
+.giftclose:hover{background:#f4f8ff;color:var(--text)}
 /* Christmas snow */
 .snow{position:fixed;inset:0;z-index:3;pointer-events:none;overflow:hidden}
 .snow i{position:absolute;top:-6vh;display:block;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#cfe3ff 60%,rgba(207,227,255,0) 72%);box-shadow:0 1px 4px rgba(90,140,220,.45);animation:snowFall linear infinite;will-change:transform}
@@ -314,6 +332,16 @@ html.vt #view,html.vt #view *{animation:none!important}
   </main>
   <p class="foot">Cokeboys Script · Never share your key</p>
 </div>
+<div class="giftwrap" id="giftwrap" hidden>
+  <div class="giftbox" role="dialog" aria-modal="true" aria-labelledby="gifttitle">
+    <div class="gi" aria-hidden="true">🎁</div>
+    <h2 id="gifttitle">The owner gifted you a key!</h2>
+    <p>A gift from the owner for <b id="giftuser"></b>.</p>
+    <div class="giftkey"><code id="giftcode"></code><button type="button" id="giftcopy"></button></div>
+    <div class="giftexp" id="giftexp"></div>
+    <button type="button" class="giftclose" id="giftclose">Close</button>
+  </div>
+</div>
 
 <script>
 const TIERS = [{ h: 24, n: 3, best: true }, { h: 12, n: 2 }, { h: 6, n: 1 }];
@@ -327,7 +355,7 @@ const view = document.getElementById("view");
 const USER_RE = /^[A-Za-z0-9_]{2,20}$/;
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let currentUser = null;
-let countdownTimer, dashTimer = null, navSeq = 0, curTab = "";
+let countdownTimer, dashTimer = null, navSeq = 0, curTab = "", giftChecked = false;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const rootEl = document.documentElement;
 const tabsEl = document.getElementById("tabs");
@@ -792,6 +820,39 @@ function feedback() {
   };
 }
 
+function showGift(g) {
+  const wrap = document.getElementById("giftwrap");
+  if (!wrap || !g) return;
+  const code = document.getElementById("giftcode"), copy = document.getElementById("giftcopy");
+  const userEl = document.getElementById("giftuser"), exp = document.getElementById("giftexp");
+  code.textContent = g.key;
+  userEl.textContent = currentUser || "you";
+  copy.innerHTML = icon.copy + "Copy key";
+  copy.classList.remove("done");
+  if (g.is_lifetime || !g.expires_at) exp.textContent = "This key never expires.";
+  else {
+    const ms = new Date(g.expires_at).getTime() - Date.now();
+    exp.textContent = ms > 0 ? "Expires in " + leftText(ms) + "." : "This key has expired.";
+  }
+  wrap.hidden = false;
+  const seen = () => { api("/api/gift/" + g.id + "/seen", {}).catch(() => {}); };
+  copy.onclick = async () => {
+    const ok = await copyKey(g.key);
+    copy.classList.toggle("done", ok);
+    copy.innerHTML = (ok ? icon.check : icon.copy) + (ok ? "Copied!" : "Copy key");
+    if (ok) seen();
+  };
+  document.getElementById("giftclose").onclick = () => { wrap.hidden = true; seen(); };
+}
+
+async function maybeGift() {
+  if (giftChecked || !currentUser) return;
+  giftChecked = true;
+  let d;
+  try { d = await api("/api/gift"); } catch (e) { return; }
+  if (d && d.gift) showGift(d.gift);
+}
+
 async function route() {
   const flash = new URLSearchParams(location.search).get("e");
   if (flash) history.replaceState(null, "", location.pathname + location.hash);
@@ -814,6 +875,7 @@ async function route() {
   else if (isFeedback) swap(() => feedback(), dir);
   else swap(() => home(flash), dir);
   window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+  maybeGift();
 }
 addEventListener("hashchange", route);
 addEventListener("pageshow", (ev) => { if (ev.persisted) route(); });
