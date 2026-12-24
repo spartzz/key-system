@@ -10,7 +10,9 @@ import {
   ButtonBuilder,
   ButtonStyle,
   AttachmentBuilder,
+  MessageFlags,
 } from 'discord.js';
+import { fileURLToPath } from 'node:url';
 
 const TOKEN = process.env.DISCORD_TOKEN;
 const CLIENT_ID = process.env.CLIENT_ID;
@@ -59,10 +61,10 @@ function keyRow() {
   );
 }
 
+const PIKACHU_PATH = fileURLToPath(new URL('./pikachu.png', import.meta.url));
+
 function keyFile() {
-  return new AttachmentBuilder(new URL('./pikachu.png', import.meta.url), {
-    name: 'pikachu.png',
-  });
+  return new AttachmentBuilder(PIKACHU_PATH, { name: 'pikachu.png' });
 }
 
 client.once('clientReady', async () => {
@@ -90,10 +92,11 @@ client.on('interactionCreate', async (interaction) => {
     });
   } catch (err) {
     console.error(err);
+    const flags = MessageFlags.Ephemeral;
     if (interaction.replied || interaction.deferred) {
-      await interaction.followUp({ content: 'Something went wrong.', ephemeral: true });
+      await interaction.followUp({ content: 'Something went wrong.', flags });
     } else {
-      await interaction.reply({ content: 'Something went wrong.', ephemeral: true });
+      await interaction.reply({ content: 'Something went wrong.', flags });
     }
   }
 });
