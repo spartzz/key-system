@@ -171,6 +171,13 @@ h1{font-size:clamp(27px,6.6vw,33px);font-weight:800;letter-spacing:-.03em;line-h
 .uform input:hover{border-color:rgba(47,92,170,.5);background:#fff}
 .uform input::placeholder{color:var(--dim)}
 .uform input:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px rgba(47,107,255,.22),0 0 24px rgba(47,107,255,.18)}
+.fform{display:grid;gap:12px;margin-top:22px;animation:cardIn .5s var(--ease-out) both}
+.fform textarea{width:100%;min-height:140px;padding:14px 16px;border-radius:14px;border:1px solid var(--line-hi);background:#fff;box-shadow:0 2px 8px rgba(30,60,120,.06),inset 0 2px 0 #fff;color:var(--text);font:inherit;font-size:14.5px;line-height:1.5;letter-spacing:.01em;resize:vertical;transition:border-color .25s,box-shadow .25s,background .25s}
+.fform textarea:hover{border-color:rgba(47,92,170,.5);background:#fff}
+.fform textarea::placeholder{color:var(--dim)}
+.fform textarea:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px rgba(47,107,255,.22),0 0 24px rgba(47,107,255,.18)}
+.msg.good{color:#0e9f6e}
+.note b{color:var(--acc-text);font-weight:700}
 .who{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px;padding:7px 13px;border-radius:999px;border:1px solid var(--line);background:rgba(77,163,255,.06);font-size:12px;color:var(--muted);animation:cardIn .5s var(--ease-out) both}
 .who b{color:var(--acc-text);font-weight:700}
 .link{background:none;border:0;padding:0;font:inherit;font-size:12px;color:var(--muted);cursor:pointer;text-decoration:underline;text-underline-offset:3px;transition:color .2s}
@@ -181,11 +188,12 @@ h1{font-size:clamp(27px,6.6vw,33px);font-weight:800;letter-spacing:-.03em;line-h
 @keyframes burst{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
 @keyframes ripple{to{transform:scale(3.2);opacity:0}}
 /* Tabs + dashboard */
-.tabs{position:relative;display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin-top:18px;padding:4px;border-radius:13px;border:1px solid var(--line);background:rgba(47,92,170,.08);box-shadow:inset 0 2px 0 rgba(255,255,255,.85)}
+.tabs{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:18px;padding:4px;border-radius:13px;border:1px solid var(--line);background:rgba(47,92,170,.08);box-shadow:inset 0 2px 0 rgba(255,255,255,.85)}
 .tabs[hidden]{display:none}
-.tabs::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 16px) / 3);border-radius:9px;background:linear-gradient(180deg,rgba(214,38,57,.2),rgba(214,38,57,.1));box-shadow:inset 0 0 0 1px var(--line-hi),0 4px 18px rgba(214,38,57,.2);transition:transform .42s var(--ease-out);pointer-events:none}
+.tabs::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 20px) / 4);border-radius:9px;background:linear-gradient(180deg,rgba(214,38,57,.2),rgba(214,38,57,.1));box-shadow:inset 0 0 0 1px var(--line-hi),0 4px 18px rgba(214,38,57,.2);transition:transform .42s var(--ease-out);pointer-events:none}
 .tabs[data-active="keys"]::before{transform:translateX(calc(100% + 4px))}
 .tabs[data-active="pricing"]::before{transform:translateX(calc(200% + 8px))}
+.tabs[data-active="feedback"]::before{transform:translateX(calc(300% + 12px))}
 .tab{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:7px;height:38px;border-radius:9px;font-size:12.5px;font-weight:700;letter-spacing:.01em;color:var(--muted);text-decoration:none;transition:color .3s}
 .tab svg{width:14px;height:14px;opacity:.75;transition:opacity .3s,color .3s,transform .3s var(--ease)}
 .tab:hover{color:var(--text)}
@@ -279,7 +287,7 @@ html.vt #view,html.vt #view *{animation:none!important}
 :focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:6px}
 @media (max-width:480px){
   .card{padding:22px 18px;border-radius:18px}.opt{padding:14px 16px;gap:14px}.hrs{gap:14px}.num b{font-size:26px}.panel{padding:14px}
-  .tab{font-size:11.5px;gap:5px}.plan{padding:15px 16px;gap:12px}.plan .pprice{font-size:24px}
+  .tab{font-size:10.5px;gap:4px}.tab svg{width:12px;height:12px}.plan{padding:15px 16px;gap:12px}.plan .pprice{font-size:24px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
@@ -300,6 +308,7 @@ html.vt #view,html.vt #view *{animation:none!important}
       <a class="tab" href="#" data-tab="get"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M16 7l3 3M14 9l2 2"/></svg>Get a key</a>
       <a class="tab" href="#keys" data-tab="keys"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>My keys</a>
       <a class="tab" href="#pricing" data-tab="pricing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 12 22l-9-9V4h9l8.6 8.6a1.4 1.4 0 0 1 0 .8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg>Pricing</a>
+      <a class="tab" href="#feedback" data-tab="feedback"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Feedback</a>
     </nav>
     <div id="view"></div>
   </main>
@@ -322,7 +331,7 @@ let countdownTimer, dashTimer = null, navSeq = 0, curTab = "";
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const rootEl = document.documentElement;
 const tabsEl = document.getElementById("tabs");
-const TAB_ORDER = { get: 0, keys: 1, pricing: 2 };
+const TAB_ORDER = { get: 0, keys: 1, pricing: 2, feedback: 3 };
 function setTab(tab) {
   tabsEl.hidden = !tab;
   if (tab) tabsEl.dataset.active = tab;
@@ -752,17 +761,49 @@ function pricing() {
   startMoney();
 }
 
+function feedback() {
+  const who = currentUser ? "<b>" + esc(currentUser) + "</b>" : "your username";
+  view.innerHTML = `
+    <div class="eyebrow">Feedback</div>
+    <h1>Send feedback</h1>
+    <p class="sub">Tell us how the key system is, or share a suggestion. The admin sees your message with your username.</p>
+    <form id="fform" class="fform" autocomplete="off">
+      <textarea id="fbody" name="feedback" maxlength="600" rows="5" placeholder="How is the key system? What can we make better?" required aria-label="Your feedback"></textarea>
+      <button class="start" type="submit">Send feedback</button>
+    </form>
+    <p class="msg" id="fmsg" role="status"></p>
+    <p class="note">${icon.shield}Sends as ${who}. Up to 600 characters.</p>`;
+  const form = document.getElementById("fform"), box = document.getElementById("fbody"), fm = document.getElementById("fmsg");
+  form.onsubmit = async (ev) => {
+    ev.preventDefault();
+    const text = box.value.trim();
+    fm.className = "msg";
+    if (text.length < 3) { fm.textContent = "Write a little more first."; fm.classList.add("bad"); return; }
+    if (text.length > 600) { fm.textContent = "Keep it under 600 characters."; fm.classList.add("bad"); return; }
+    const btn = form.querySelector("button");
+    btn.disabled = true; btn.textContent = "Sending…"; fm.textContent = "";
+    try {
+      await api("/api/feedback", { body: text });
+      box.value = "";
+      fm.textContent = "Thank you! Your feedback was sent.";
+      fm.classList.add("good");
+    } catch (e) { fm.textContent = e.message; fm.classList.add("bad"); }
+    btn.disabled = false; btn.textContent = "Send feedback";
+  };
+}
+
 async function route() {
   const flash = new URLSearchParams(location.search).get("e");
   if (flash) history.replaceState(null, "", location.pathname + location.hash);
   const k = location.hash.slice(1).match(/^key-(24|12|6)$/);
   const isDash = location.hash === "#keys";
   const isPricing = location.hash === "#pricing";
+  const isFeedback = location.hash === "#feedback";
   const seq = ++navSeq;
   let err = null;
   try { currentUser = (await api("/api/me")).user; } catch (e) { currentUser = null; err = e.message; }
   if (seq !== navSeq) return;
-  const target = currentUser ? (isPricing ? "pricing" : isDash ? "keys" : "get") : "";
+  const target = currentUser ? (isPricing ? "pricing" : isDash ? "keys" : isFeedback ? "feedback" : "get") : "";
   const dir = target && curTab && target !== curTab ? (TAB_ORDER[target] > TAB_ORDER[curTab] ? "left" : "right") : "";
   curTab = target;
   setTab(target || null);
@@ -770,6 +811,7 @@ async function route() {
   else if (k) progress(k[1], flash, dir);
   else if (isDash) dashboard(flash, dir);
   else if (isPricing) swap(() => pricing(), dir);
+  else if (isFeedback) swap(() => feedback(), dir);
   else swap(() => home(flash), dir);
   window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
 }

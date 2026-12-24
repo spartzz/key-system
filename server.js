@@ -37,6 +37,8 @@ await sql`create table if not exists keys (key text primary key, hours int not n
   await sql`create index if not exists keys_created_at_idx on keys (created_at desc)`;
 await sql`create table if not exists used_hashes (hash text primary key, used_at timestamptz not null default now())`;
 await sql`create table if not exists tickets (nonce text primary key, cid text not null, tier int not null, step int not null, used boolean not null default false, expires_at timestamptz not null, created_at timestamptz not null default now())`;
+// User feedback: messages and suggestions from the public page, shown on the admin page.
+await sql`create table if not exists feedback (id serial primary key, username text not null, body text not null, created_at timestamptz not null default now())`;
 // One username belongs to one browser (cb_cid). The same name, in any upper/lower case, cannot be reused by another browser.
 await sql`create table if not exists users (username text primary key, cid text not null, created_at timestamptz not null default now())`;
 await sql`create unique index if not exists users_username_lower_idx on users (lower(username))`;
@@ -256,6 +258,18 @@ app.post("/api/claim", limit("claim", 30), wrap(async (req, res) => {
   res.json({ key: s.key, expiresAt: s.expiresAt });
 }));
 
+// Feedback from the public page. The admin sees the message and the username that wrote it.
+app.post("/api/feedback", limit("feedback", 10), wrap(async (req, res) => {
+  const cid = client(req, res);
+  const user = usernameOf(req);
+  if (!user || !(await userOwned(cid, user))) return res.status(401).json({ error: "Set your username first." });
+  const body = String(req.body?.body || "").trim();
+  if (body.length < 3) return res.status(400).json({ error: "Write a little more first." });
+  if (body.length > 600) return res.status(400).json({ error: "Keep it under 600 characters." });
+  await sql`insert into feedback (username, body) values (${user}, ${body})`;
+  res.json({ ok: true });
+}));
+
 // For your script: GET /api/validate?key=CKBY-ABC-123
 app.get("/api/validate", limit("validate", 60), wrap(async (req, res) => {
   res.set("Access-Control-Allow-Origin", "*");
@@ -293,109 +307,125 @@ function isAdminReq(req) {
   return timingSafeEqual(Buffer.from(sig), Buffer.from(signAdmin(exp))) && Number(exp) > Date.now();
 }
 function adminPage(body) {
-  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cokeboys admin</title>
 <link rel="icon" type="image/png" href="/favicon.png">
-<meta name="theme-color" content="#04060d">
+<meta name="theme-color" content="#eaf3ff">
 <style>
 *{box-sizing:border-box}
-:root{color-scheme:dark}
-body{margin:0;min-height:100vh;position:relative;overflow-x:hidden;background:radial-gradient(60% 46% at 50% 0%,rgba(40,100,255,.2),transparent 70%),radial-gradient(36% 36% at 100% 100%,rgba(0,220,255,.08),transparent 70%),linear-gradient(rgba(96,150,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(96,150,255,.035) 1px,transparent 1px),#04060d;background-size:auto,auto,44px 44px,44px 44px,auto;color:#f2f6ff;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
-body::before,body::after{content:"";position:fixed;z-index:0;border-radius:50%;filter:blur(100px);pointer-events:none;opacity:.5}
-body::before{width:52vmax;height:52vmax;left:-18vmax;top:-22vmax;background:radial-gradient(circle,rgba(47,107,255,.55),transparent 62%);animation:drift1 18s ease-in-out infinite alternate}
-body::after{width:44vmax;height:44vmax;right:-16vmax;bottom:-18vmax;background:radial-gradient(circle,rgba(0,220,255,.28),transparent 62%);animation:drift2 22s ease-in-out infinite alternate}
+:root{color-scheme:light;--bg:#eaf3ff;--line:rgba(47,92,170,.14);--line-hi:rgba(47,92,170,.32);--acc:#d7263d;--acc-text:#c8203a;--text:#17243b;--muted:#5b6b84;--dim:#7c8ca6;--ease-out:cubic-bezier(.16,1,.3,1)}
+body{margin:0;min-height:100vh;position:relative;overflow-x:hidden;background:radial-gradient(60% 46% at 50% 0%,rgba(255,255,255,.9),transparent 70%),radial-gradient(36% 36% at 100% 100%,rgba(160,200,255,.35),transparent 70%),repeating-linear-gradient(90deg,rgba(47,92,170,.015) 0 2px,transparent 2px 6px),var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+body::before,body::after{content:"";position:fixed;z-index:0;border-radius:50%;filter:blur(100px);pointer-events:none;opacity:.45}
+body::before{width:52vmax;height:52vmax;left:-18vmax;top:-22vmax;background:radial-gradient(circle,rgba(120,170,255,.4),transparent 62%);animation:drift1 18s ease-in-out infinite alternate}
+body::after{width:44vmax;height:44vmax;right:-16vmax;bottom:-18vmax;background:radial-gradient(circle,rgba(190,220,255,.55),transparent 62%);animation:drift2 22s ease-in-out infinite alternate}
 @keyframes drift1{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(7vmax,5vmax,0) scale(1.12)}}
 @keyframes drift2{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(-6vmax,-4vmax,0) scale(1.1)}}
-.wrap{position:relative;z-index:1;max-width:1040px;margin:0 auto;padding:36px 20px;animation:rise .6s cubic-bezier(.16,1,.3,1) both}
+.snow{position:fixed;inset:0;z-index:3;pointer-events:none;overflow:hidden}
+.snow i{position:absolute;top:-6vh;display:block;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#cfe3ff 60%,rgba(207,227,255,0) 72%);box-shadow:0 1px 4px rgba(90,140,220,.45);animation:snowFall linear infinite;will-change:transform}
+@keyframes snowFall{0%{transform:translate3d(0,-10vh,0) rotate(0deg);opacity:0}8%{opacity:.9}100%{transform:translate3d(var(--sx,0px),110vh,0) rotate(var(--sr,360deg));opacity:.9}}
+.xmas{position:relative;z-index:1;text-align:center;margin:0 0 20px;font-weight:800;font-size:clamp(28px,5vw,44px);line-height:1;letter-spacing:-.02em;color:#d7263d;text-shadow:0 2px 0 #fff,0 4px 0 rgba(255,255,255,.9),0 6px 0 rgba(214,38,57,.2),0 12px 28px rgba(30,60,120,.26);animation:xmasBob 4.5s ease-in-out infinite;user-select:none;-webkit-user-select:none}
+.xmas .g{color:#1f8a4c}
+@keyframes xmasBob{0%,100%{transform:translateY(0) rotate(-.6deg)}50%{transform:translateY(-5px) rotate(.6deg)}}
+.wrap{position:relative;z-index:1;max-width:1040px;margin:0 auto;padding:36px 20px;animation:rise .6s var(--ease-out) both}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-.card{position:relative;max-width:380px;margin:12vh auto;padding:30px;border-radius:20px;border:1px solid rgba(96,150,255,.22);background:linear-gradient(165deg,rgba(18,28,54,.9),rgba(8,14,30,.95));-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 30px 80px rgba(0,0,0,.65),0 0 90px rgba(47,107,255,.13),inset 0 1px 0 rgba(255,255,255,.06);animation:rise .7s cubic-bezier(.16,1,.3,1) both;overflow:hidden}
-.card::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,#4da3ff,#9fdcff,#4da3ff,transparent);background-size:200% 100%;animation:borderSlide 5s linear infinite}
+.card{position:relative;max-width:380px;margin:12vh auto;padding:30px;border-radius:20px;border:1px solid var(--line);background:linear-gradient(160deg,rgba(255,255,255,.94),rgba(240,247,255,.96));-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 30px 80px rgba(30,60,120,.22),0 0 100px rgba(140,185,255,.25),inset 0 1px 0 rgba(255,255,255,.9);animation:rise .7s var(--ease-out) both;overflow:hidden}
+.card::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--acc),#2e9e5b,var(--acc),transparent);background-size:200% 100%;animation:borderSlide 5s linear infinite}
 @keyframes borderSlide{to{background-position:-200% 0}}
 .card button[type=submit]{width:100%}
-h1{font-size:26px;letter-spacing:-.025em;margin:0 0 6px;background:linear-gradient(100deg,#fff 0%,#cfe6ff 35%,#6cb4ff 55%,#fff 80%);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 7s linear infinite}
+h1{font-size:26px;letter-spacing:-.025em;margin:0 0 6px;background:linear-gradient(100deg,#17243b 0%,#2b4a7a 35%,#d7263d 55%,#17243b 80%);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 7s linear infinite}
 @keyframes shine{to{background-position:-200% 0}}
-p.sub{color:#8793ad;font-size:13px;margin:0 0 20px}
-input,textarea{width:100%;margin-top:6px;padding:0 12px;border-radius:10px;border:1px solid rgba(96,150,255,.28);background:#04060d;color:#f2f6ff;font-family:inherit;font-size:15px;transition:border-color .25s,box-shadow .25s,background .25s}
-input:hover,textarea:hover{border-color:rgba(96,150,255,.5)}
+p.sub{color:var(--muted);font-size:13px;margin:0 0 20px}
+input,textarea{width:100%;margin-top:6px;padding:0 12px;border-radius:10px;border:1px solid var(--line-hi);background:#fff;color:var(--text);font-family:inherit;font-size:15px;box-shadow:0 2px 8px rgba(30,60,120,.06);transition:border-color .25s,box-shadow .25s,background .25s}
+input:hover,textarea:hover{border-color:rgba(47,92,170,.5)}
 input{height:44px}
 textarea{padding:10px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;resize:vertical}
-input:focus,textarea:focus{outline:none;border-color:rgba(96,150,255,.7);box-shadow:0 0 0 3px rgba(47,107,255,.2)}
-button{height:42px;padding:0 18px;border:0;border-radius:10px;background:linear-gradient(180deg,#5cb0ff,#2f6bff);color:#fff;font:inherit;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 8px 24px rgba(47,107,255,.35),inset 0 1px 0 rgba(255,255,255,.3);transition:transform .2s cubic-bezier(.16,1,.3,1),filter .2s,box-shadow .2s,opacity .2s}
-button:hover{filter:brightness(1.08);transform:translateY(-1px);box-shadow:0 12px 30px rgba(47,107,255,.5),inset 0 1px 0 rgba(255,255,255,.35)}
+input:focus,textarea:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px rgba(47,107,255,.22),0 0 24px rgba(47,107,255,.18)}
+button{height:42px;padding:0 18px;border:0;border-radius:10px;background:linear-gradient(180deg,#ff5a6e,#c8203a);color:#fff;font:inherit;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 8px 24px rgba(214,38,57,.32),inset 0 2px 0 rgba(255,255,255,.8),inset 0 10px 14px -10px rgba(255,255,255,.7);transition:transform .2s var(--ease-out),filter .2s,box-shadow .2s,opacity .2s}
+button:hover{filter:brightness(1.07);transform:translateY(-1px);box-shadow:0 12px 30px rgba(214,38,57,.42),inset 0 2px 0 rgba(255,255,255,.9)}
 button:active{transform:translateY(1px)}
 button:disabled{opacity:.65;cursor:progress;transform:none}
-.ghost{background:rgba(255,255,255,.05);color:#b9c6e0;border:1px solid rgba(96,150,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
-.ghost:hover{background:rgba(255,255,255,.09);filter:none;box-shadow:0 8px 20px rgba(0,0,0,.35)}
-.err{color:#ff9797;font-size:13px;margin-top:10px}
-a{color:#8cc4ff}
+.ghost{background:rgba(255,255,255,.8);color:var(--muted);border:1px solid var(--line-hi);box-shadow:inset 0 2px 0 #fff,0 4px 12px rgba(30,60,120,.08)}
+.ghost:hover{background:#fff;filter:none;box-shadow:inset 0 2px 0 #fff,0 8px 20px rgba(30,60,120,.16)}
+.err{color:#c8203a;font-size:13px;margin-top:10px}
+a{color:#1f5fd6}
 .actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .actions form{display:flex}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:22px}
-.stat{position:relative;height:auto;text-align:left;padding:14px 16px;border-radius:14px;border:1px solid rgba(96,150,255,.16);background:linear-gradient(165deg,rgba(18,28,54,.7),rgba(8,14,30,.8));color:#f2f6ff;font-weight:600;box-shadow:inset 0 1px 0 rgba(255,255,255,.04);overflow:hidden;transition:border-color .25s,background .25s,transform .25s cubic-bezier(.16,1,.3,1),box-shadow .25s}
-.stat b{display:block;font-size:24px;font-weight:800;letter-spacing:-.02em;color:#8cc4ff;line-height:1.1}
-.stat span{display:block;margin-top:4px;font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#8793ad}
-.stat:hover{transform:translateY(-2px);border-color:rgba(96,150,255,.4);filter:none;box-shadow:0 12px 30px rgba(0,0,0,.4)}
-.stat.on{border-color:rgba(96,150,255,.65);background:linear-gradient(165deg,rgba(47,107,255,.22),rgba(8,14,30,.85));box-shadow:0 0 30px rgba(47,107,255,.22),inset 0 1px 0 rgba(255,255,255,.08)}
-.stat.on b{color:#fff}
+.stat{position:relative;height:auto;text-align:left;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:linear-gradient(180deg,#fbfdff,#e8f2ff);color:var(--text);font-weight:600;box-shadow:0 6px 16px rgba(30,60,120,.08),inset 0 2px 0 #fff,inset 0 10px 12px -10px rgba(255,255,255,.9);overflow:hidden;transition:border-color .25s,background .25s,transform .25s var(--ease-out),box-shadow .25s}
+.stat b{display:block;font-size:24px;font-weight:800;letter-spacing:-.02em;color:var(--acc-text);line-height:1.1}
+.stat span{display:block;margin-top:4px;font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.stat:hover{transform:translateY(-2px);border-color:var(--line-hi);filter:none;box-shadow:0 12px 30px rgba(30,60,120,.14),inset 0 2px 0 #fff}
+.stat.on{border-color:rgba(214,38,57,.4);background:linear-gradient(180deg,#fff7f8,#ffe9ec);box-shadow:0 0 30px rgba(214,38,57,.16),inset 0 2px 0 #fff}
+.stat.on b{color:#a3122a}
 .toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:16px}
 .search{position:relative;flex:1;min-width:220px}
 .search input{width:100%;margin:0;padding:0 12px 0 38px;height:44px}
-.search svg{position:absolute;left:13px;top:50%;width:16px;height:16px;margin-top:-8px;color:#5d6881;pointer-events:none}
-.showing{margin-left:auto;font-size:12px;color:#8793ad;white-space:nowrap}
-.showing b{color:#8cc4ff}
-.tw{overflow:auto;max-height:62vh;margin-top:14px;border:1px solid rgba(96,150,255,.14);border-radius:16px;background:rgba(255,255,255,.02);box-shadow:0 20px 50px rgba(0,0,0,.35);overscroll-behavior:contain}
+.search svg{position:absolute;left:13px;top:50%;width:16px;height:16px;margin-top:-8px;color:var(--dim);pointer-events:none}
+.showing{margin-left:auto;font-size:12px;color:var(--muted);white-space:nowrap}
+.showing b{color:var(--acc-text)}
+.tw{overflow:auto;max-height:62vh;margin-top:14px;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.78);box-shadow:0 20px 50px rgba(30,60,120,.12),inset 0 2px 0 #fff;overscroll-behavior:contain}
 table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;min-width:900px}
-th,td{padding:12px 14px;text-align:left;border-bottom:1px solid rgba(255,255,255,.06);vertical-align:middle}
-thead th{position:sticky;top:0;z-index:2;background:#0a1122;color:#8793ad;font-weight:600;font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;border-bottom:1px solid rgba(96,150,255,.2);white-space:nowrap}
+th,td{padding:12px 14px;text-align:left;border-bottom:1px solid rgba(47,92,170,.08);vertical-align:middle}
+thead th{position:sticky;top:0;z-index:2;background:#f3f8ff;color:var(--muted);font-weight:600;font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;border-bottom:1px solid var(--line-hi);white-space:nowrap}
 tbody tr:last-child td{border-bottom:0}
-tbody tr{transition:background .2s;animation:rowIn .45s cubic-bezier(.16,1,.3,1) both}
-tbody tr:hover{background:rgba(96,150,255,.06)}
+tbody tr{transition:background .2s;animation:rowIn .45s var(--ease-out) both}
+tbody tr:hover{background:rgba(214,38,57,.045)}
 @keyframes rowIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-td.key{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.02em;color:#dbe7ff;white-space:nowrap}
+td.key{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.02em;color:#17243b;white-space:nowrap}
 .copy{display:inline-flex;align-items:center;gap:7px;height:auto;padding:4px 8px;margin:-4px -8px;border-radius:8px;background:transparent;border:1px solid transparent;color:inherit;font:inherit;letter-spacing:inherit;box-shadow:none;cursor:pointer;transition:background .2s,border-color .2s,color .2s}
-.copy svg{width:13px;height:13px;color:#5d6881;transition:color .2s}
-.copy:hover{background:rgba(77,163,255,.12);border-color:rgba(96,150,255,.3);box-shadow:none;transform:none;filter:none}
-.copy:hover svg,.copy.done svg{color:#8cc4ff}
-.copy.done{color:#6ee7b7}
+.copy svg{width:13px;height:13px;color:var(--dim);transition:color .2s}
+.copy:hover{background:rgba(214,38,57,.08);border-color:rgba(214,38,57,.25);box-shadow:none;transform:none;filter:none}
+.copy:hover svg,.copy.done svg{color:var(--acc-text)}
+.copy.done{color:#0e9f6e}
 .owner{display:inline-flex;align-items:center;gap:8px;font-weight:600}
-.owner i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:linear-gradient(140deg,#4da3ff,#2f6bff);color:#fff;font-style:normal;font-size:10px;font-weight:800;text-transform:uppercase;box-shadow:0 0 12px rgba(47,107,255,.45)}
-.owner.none{color:#5d6881;font-weight:500}
+.owner i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:linear-gradient(140deg,#ff5a6e,#c8203a);color:#fff;font-style:normal;font-size:10px;font-weight:800;text-transform:uppercase;box-shadow:0 4px 10px rgba(214,38,57,.3)}
+.owner.none{color:var(--dim);font-weight:500}
 .pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap}
-.pill-active{background:rgba(110,231,183,.14);color:#6ee7b7;box-shadow:inset 0 0 0 1px rgba(110,231,183,.22)}
-.pill-expired{background:rgba(255,120,120,.14);color:#ff9797;box-shadow:inset 0 0 0 1px rgba(255,120,120,.22)}
-.pill-life{background:rgba(77,163,255,.18);color:#8cc4ff;box-shadow:inset 0 0 0 1px rgba(77,163,255,.3),0 0 14px rgba(47,107,255,.25)}
+.pill-active{background:rgba(16,185,129,.14);color:#0e9f6e;box-shadow:inset 0 0 0 1px rgba(16,185,129,.3)}
+.pill-expired{background:rgba(214,38,57,.12);color:#c8203a;box-shadow:inset 0 0 0 1px rgba(214,38,57,.28)}
+.pill-life{background:rgba(47,107,255,.12);color:#1f5fd6;box-shadow:inset 0 0 0 1px rgba(47,107,255,.3)}
 .pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
 .pill-active::before{animation:blink 2.4s ease-in-out infinite}
 @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
 .row{display:flex;gap:8px;align-items:center}
 .row input{width:74px;height:34px;margin:0;text-align:center;font-size:13px}
 .row button{height:34px;padding:0 12px;font-size:12px}
-.danger{background:linear-gradient(180deg,#4a1b28,#2f111a);color:#ffb0b0;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 6px 18px rgba(0,0,0,.35)}
-.danger:hover{filter:brightness(1.15);box-shadow:0 8px 22px rgba(120,30,50,.45),inset 0 1px 0 rgba(255,255,255,.1)}
+.danger{background:linear-gradient(180deg,#fff3f4,#ffe1e5);color:#a3122a;border:1px solid rgba(214,38,57,.3);box-shadow:inset 0 2px 0 #fff,0 4px 12px rgba(214,38,57,.12)}
+.danger:hover{filter:none;box-shadow:inset 0 2px 0 #fff,0 8px 18px rgba(214,38,57,.2)}
 .top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
-.msg{margin:14px 0 0;font-size:13px;color:#8cc4ff;min-height:20px;opacity:0;transform:translateY(-4px);transition:opacity .25s,transform .25s}
+.msg{margin:14px 0 0;font-size:13px;color:var(--acc-text);min-height:20px;opacity:0;transform:translateY(-4px);transition:opacity .25s,transform .25s}
 .msg.show{opacity:1;transform:none}
-.msg.bad{color:#ff9797}
-dialog.gen{width:min(380px,calc(100vw - 32px));padding:0;border-radius:18px;border:1px solid rgba(96,150,255,.25);background:linear-gradient(165deg,rgba(18,28,54,.97),rgba(8,14,30,.98));color:#f2f6ff;box-shadow:0 30px 90px rgba(0,0,0,.7),0 0 80px rgba(47,107,255,.16);animation:pop .3s cubic-bezier(.16,1,.3,1)}
-dialog.gen::backdrop{background:rgba(2,4,10,.7);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.msg.bad{color:#c8203a}
+.fbs{margin-top:30px}
+.fbhead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.fbh{font-size:20px;font-weight:800;letter-spacing:-.02em;margin:0;background:linear-gradient(100deg,#17243b 0%,#2b4a7a 35%,#d7263d 55%,#17243b 80%);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 7s linear infinite}
+.fblist{display:grid;gap:10px;margin-top:12px}
+.fbcard{position:relative;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:linear-gradient(180deg,#fbfdff,#eef5ff);box-shadow:0 6px 16px rgba(30,60,120,.08),inset 0 2px 0 #fff;animation:rowIn .45s var(--ease-out) both}
+.fbmeta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.fbmeta time{margin-left:auto;font-size:11px;color:var(--muted)}
+.fbtext{margin:10px 0 0;font-size:13px;line-height:1.55;color:var(--text);white-space:pre-wrap;word-break:break-word}
+.fbcard .danger{margin-top:12px;height:32px;padding:0 12px;font-size:12px}
+.fbempty{color:var(--muted);padding:18px 16px;border:1px dashed var(--line-hi);border-radius:14px;font-size:13px}
+dialog.gen{width:min(380px,calc(100vw - 32px));padding:0;border-radius:18px;border:1px solid var(--line);background:linear-gradient(160deg,rgba(255,255,255,.98),rgba(240,247,255,.99));color:var(--text);box-shadow:0 30px 90px rgba(30,60,120,.28),0 0 80px rgba(140,185,255,.25);animation:pop .3s var(--ease-out)}
+dialog.gen::backdrop{background:rgba(23,36,59,.35);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 dialog.gen form{padding:24px}
-tr.fresh td{background:rgba(77,163,255,.12)}
-tr.fresh td:first-child{box-shadow:inset 3px 0 0 #6cb4ff}
-.loading{color:#8793ad;padding:22px 14px;animation:blink 1.6s ease-in-out infinite}
+tr.fresh td{background:rgba(214,38,57,.08)}
+tr.fresh td:first-child{box-shadow:inset 3px 0 0 #d7263d}
+.loading{color:var(--muted);padding:22px 14px;animation:blink 1.6s ease-in-out infinite}
 .tw::-webkit-scrollbar{width:10px;height:10px}
-.tw::-webkit-scrollbar-thumb{background:rgba(96,150,255,.28);border-radius:10px;border:3px solid transparent;background-clip:content-box}
-.tw::-webkit-scrollbar-thumb:hover{background:rgba(96,150,255,.5);background-clip:content-box}
+.tw::-webkit-scrollbar-thumb{background:rgba(47,92,170,.25);border-radius:10px;border:3px solid transparent;background-clip:content-box}
+.tw::-webkit-scrollbar-thumb:hover{background:rgba(47,92,170,.45);background-clip:content-box}
 .tw::-webkit-scrollbar-track{background:transparent}
 @keyframes pop{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
 dialog.gen h2{font-size:18px;margin:0 0 4px;letter-spacing:-.02em}
 dialog.gen .sub{margin-bottom:0}
 .genrow{display:flex;gap:10px;margin-top:14px}
 .genrow input{flex:1;margin:0;text-align:center;font-size:18px;font-weight:700}
-.genrow select{flex:1;height:44px;padding:0 10px;border-radius:10px;border:1px solid rgba(96,150,255,.28);background:#04060d;color:#f2f6ff;font:inherit;font-size:15px;cursor:pointer;transition:border-color .25s,box-shadow .25s}
-.genrow select:hover{border-color:rgba(96,150,255,.5)}
-.genrow select:focus{outline:none;border-color:rgba(96,150,255,.7);box-shadow:0 0 0 3px rgba(47,107,255,.2)}
-.hint{color:#8793ad;font-size:12px;margin:10px 0 0;min-height:16px}
-.hint.bad{color:#ff9797}
+.genrow select{flex:1;height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line-hi);background:#fff;color:var(--text);font:inherit;font-size:15px;cursor:pointer;box-shadow:0 2px 8px rgba(30,60,120,.06);transition:border-color .25s,box-shadow .25s}
+.genrow select:hover{border-color:rgba(47,92,170,.5)}
+.genrow select:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px rgba(47,107,255,.22),0 0 24px rgba(47,107,255,.18)}
+.hint{color:var(--muted);font-size:12px;margin:10px 0 0;min-height:16px}
+.hint.bad{color:#c8203a}
 .genactions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
 @media (max-width:640px){
   .wrap{padding:24px 14px}
@@ -407,7 +437,24 @@ dialog.gen .sub{margin-bottom:0}
   .showing{margin-left:0}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
-</style></head><body><div class="wrap">${body}</div></body></html>`;
+</style></head><body><div class="snow" id="snow" aria-hidden="true"></div><div class="wrap"><div class="xmas" aria-hidden="true">Merry <span class="g">Christmas</span></div>${body}</div><script>
+(function () {
+  var box = document.getElementById("snow");
+  if (!box || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  for (var i = 0; i < 46; i++) {
+    var f = document.createElement("i");
+    var size = 2 + Math.random() * 4;
+    f.style.width = f.style.height = size.toFixed(1) + "px";
+    f.style.left = (Math.random() * 100).toFixed(2) + "%";
+    f.style.opacity = (0.35 + Math.random() * 0.55).toFixed(2);
+    f.style.animationDuration = (7 + Math.random() * 11).toFixed(1) + "s";
+    f.style.animationDelay = (-Math.random() * 18).toFixed(1) + "s";
+    f.style.setProperty("--sx", (Math.random() * 120 - 60).toFixed(0) + "px");
+    f.style.setProperty("--sr", (Math.random() * 540 - 270).toFixed(0) + "deg");
+    box.appendChild(f);
+  }
+})();
+</script></body></html>`;
 }
 
 app.get("/admin/setup", wrap(async (req, res) => {
@@ -435,7 +482,7 @@ app.post("/admin/setup", wrap(async (req, res) => {
     <div class="card" style="max-width:520px">
       <h1>Add these to Railway</h1>
       <p class="sub">Copy both now. This page cannot show them again. Add them as Variables on this service, then deploy and sign in at <a href="/admin/login">/admin/login</a>.</p>
-      <textarea readonly style="width:100%;height:90px;background:#04060d;color:#f2f6ff;border:1px solid rgba(96,150,255,.3);border-radius:8px;padding:10px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;box-sizing:border-box">ADMIN_PASSWORD_HASH=${hash}
+      <textarea readonly style="width:100%;height:90px;background:#f8fbff;color:#17243b;border:1px solid rgba(47,92,170,.3);border-radius:8px;padding:10px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;box-sizing:border-box">ADMIN_PASSWORD_HASH=${hash}
 ADMIN_SESSION_SECRET=${secret}</textarea>
       <p class="sub" style="margin-top:12px">Your password itself is never stored anywhere.</p>
     </div>`));
@@ -504,6 +551,10 @@ app.get("/admin", wrap(async (req, res) => {
       <thead><tr><th>Key</th><th>User</th><th>Hours</th><th>Created</th><th>Expires</th><th>Status</th><th>Renew</th><th></th></tr></thead>
       <tbody id="rows"></tbody>
     </table></div>
+    <section class="fbs" aria-label="Feedback">
+      <div class="fbhead"><h2 class="fbh">Feedback</h2><span class="showing" id="fbshowing"></span></div>
+      <div class="fblist" id="fblist"><div class="loading">Loading feedback…</div></div>
+    </section>
     <dialog id="gen" class="gen" aria-label="Generate a custom key">
       <form id="genForm" novalidate>
         <h2>Generate a custom key</h2>
@@ -572,7 +623,7 @@ app.get("/admin", wrap(async (req, res) => {
             '<td>' + pill + '</td>' +
             '<td><div class="row"><input type="number" min="1" max="8760" value="24" data-h="' + esc(k.key) + '" aria-label="Hours"><button type="button" data-act="renew" data-key="' + esc(k.key) + '">Renew</button></div></td>' +
             '<td><button type="button" class="danger" data-act="del" data-key="' + esc(k.key) + '">Delete</button></td></tr>';
-        }).join("") || '<tr><td colspan="8" style="color:#8793ad;padding:22px 14px">' + (total ? "No keys match your search." : "No keys yet.") + '</td></tr>';
+        }).join("") || '<tr><td colspan="8" style="color:#5b6b84;padding:22px 14px">' + (total ? "No keys match your search." : "No keys yet.") + '</td></tr>';
       }
       async function api(url, opts) {
         let r;
@@ -689,9 +740,36 @@ app.get("/admin", wrap(async (req, res) => {
         } catch (e) { genHint.classList.add("bad"); genHint.textContent = e.message; }
         genGo.textContent = label; genGo.disabled = false;
       };
+      const fbList = document.getElementById("fblist"), fbShowing = document.getElementById("fbshowing");
+      let feedback = [];
+      function renderFb() {
+        fbShowing.textContent = feedback.length ? feedback.length + " message" + (feedback.length === 1 ? "" : "s") : "";
+        fbList.innerHTML = feedback.map((f, i) =>
+          '<article class="fbcard" style="animation-delay:' + Math.min(i * 22, 330) + 'ms">' +
+          '<div class="fbmeta"><span class="owner"><i>' + esc(String(f.username || "?").charAt(0)) + '</i>' + esc(f.username) + '</span><time>' + new Date(f.created_at).toLocaleString() + '</time></div>' +
+          '<p class="fbtext">' + esc(f.body) + '</p>' +
+          '<button type="button" class="danger" data-fbdel="' + esc(f.id) + '">Delete</button></article>'
+        ).join("") || '<div class="fbempty">No feedback yet.</div>';
+      }
+      async function loadFb() {
+        const d = await api("/api/admin/feedback");
+        feedback = d.feedback || [];
+        renderFb();
+      }
+      fbList.addEventListener("click", async (ev) => {
+        const b = ev.target.closest("button[data-fbdel]");
+        if (!b) return;
+        const id = b.getAttribute("data-fbdel");
+        const item = feedback.find((f) => String(f.id) === id);
+        if (!confirm("Delete this feedback" + (item ? " from " + item.username : "") + "?")) return;
+        b.disabled = true;
+        try { await api("/api/admin/feedback/" + id, { method: "DELETE" }); say("Deleted the feedback"); await loadFb(); }
+        catch (e) { say(e.message, true); b.disabled = false; }
+      });
       searchEl.oninput = () => render();
       rows.innerHTML = '<tr><td colspan="8" class="loading">Loading keys…</td></tr>';
       load().catch((e) => { rows.innerHTML = ''; say(e.message, true); });
+      loadFb().catch((e) => { fbList.innerHTML = ''; say(e.message, true); });
     </script>`));
 }));
 
@@ -700,6 +778,19 @@ function requireAdminApi(req, res, next) { if (!isAdminReq(req)) return res.stat
 app.get("/api/admin/keys", requireAdminApi, wrap(async (req, res) => {
   const rows = await sql`select key, hours, created_at, expires_at, is_lifetime, owner from keys order by created_at desc limit 500`;
   res.json({ keys: rows });
+}));
+
+app.get("/api/admin/feedback", requireAdminApi, wrap(async (req, res) => {
+  const rows = await sql`select id, username, body, created_at from feedback order by created_at desc limit 500`;
+  res.json({ feedback: rows });
+}));
+
+app.delete("/api/admin/feedback/:id", requireAdminApi, wrap(async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id < 1) return res.status(400).json({ error: "That feedback was not found." });
+  const r = await sql`delete from feedback where id = ${id} returning id`;
+  if (!r.length) return res.status(404).json({ error: "That feedback was not found." });
+  res.json({ ok: true });
 }));
 
 app.post("/api/admin/keys/lifetime", requireAdminApi, wrap(async (req, res) => {
