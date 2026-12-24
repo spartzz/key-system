@@ -179,10 +179,11 @@ h1{font-size:clamp(27px,6.6vw,33px);font-weight:800;letter-spacing:-.03em;line-h
 @keyframes burst{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
 @keyframes ripple{to{transform:scale(3.2);opacity:0}}
 /* Tabs + dashboard */
-.tabs{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:18px;padding:4px;border-radius:13px;border:1px solid var(--line);background:rgba(0,0,0,.28)}
+.tabs{position:relative;display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin-top:18px;padding:4px;border-radius:13px;border:1px solid var(--line);background:rgba(0,0,0,.28)}
 .tabs[hidden]{display:none}
-.tabs::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 6px);border-radius:9px;background:linear-gradient(180deg,rgba(77,163,255,.3),rgba(47,107,255,.14));box-shadow:inset 0 0 0 1px var(--line-hi),0 4px 18px rgba(47,107,255,.24);transition:transform .42s var(--ease-out);pointer-events:none}
+.tabs::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 16px) / 3);border-radius:9px;background:linear-gradient(180deg,rgba(77,163,255,.3),rgba(47,107,255,.14));box-shadow:inset 0 0 0 1px var(--line-hi),0 4px 18px rgba(47,107,255,.24);transition:transform .42s var(--ease-out);pointer-events:none}
 .tabs[data-active="keys"]::before{transform:translateX(calc(100% + 4px))}
+.tabs[data-active="pricing"]::before{transform:translateX(calc(200% + 8px))}
 .tab{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:7px;height:38px;border-radius:9px;font-size:12.5px;font-weight:700;letter-spacing:.01em;color:var(--muted);text-decoration:none;transition:color .3s}
 .tab svg{width:14px;height:14px;opacity:.75;transition:opacity .3s,color .3s,transform .3s var(--ease)}
 .tab:hover{color:var(--text)}
@@ -230,6 +231,20 @@ h1{font-size:clamp(27px,6.6vw,33px);font-weight:800;letter-spacing:-.03em;line-h
 .kempty .start{display:flex;align-items:center;justify-content:center;max-width:220px;margin:16px auto 0;text-decoration:none}
 .kerror{margin-top:18px;padding:16px;border-radius:14px;border:1px solid rgba(255,120,120,.25);background:rgba(255,120,120,.06);font-size:12.5px;color:#ff9797}
 .msg.bad{color:#ff9797}
+/* Pricing */
+.plans{display:grid;gap:12px;margin-top:22px}
+.plan{position:relative;overflow:hidden;display:flex;align-items:center;gap:16px;padding:18px 20px;border-radius:16px;border:1px solid var(--line);background:radial-gradient(260px circle at var(--x,50%) var(--y,0%),rgba(77,163,255,.14),transparent 62%),rgba(255,255,255,.025);animation:cardIn .55s var(--ease-out) both;transition:transform .35s var(--ease-out),border-color .3s,background .3s,box-shadow .3s}
+.plan:nth-child(2){animation-delay:.07s}
+.plan:nth-child(3){animation-delay:.14s}
+.plan:hover{transform:translateY(-3px);border-color:var(--line-hi);box-shadow:0 16px 40px rgba(0,0,0,.5),0 0 36px rgba(47,107,255,.22)}
+.plan.best{border-color:var(--line-hi);background:radial-gradient(260px circle at var(--x,50%) var(--y,0%),rgba(77,163,255,.24),transparent 62%),rgba(77,163,255,.08);box-shadow:0 0 34px rgba(47,107,255,.22)}
+.plan .pi{width:42px;height:42px;flex:none;display:grid;place-items:center;border-radius:12px;border:1px solid var(--line-hi);background:rgba(77,163,255,.1);color:var(--acc-text)}
+.plan .pi svg{width:19px;height:19px}
+.plan .pmeta{flex:1;min-width:0}
+.plan .pname{font-size:15px;font-weight:700;display:flex;align-items:center;flex-wrap:wrap;gap:6px 9px}
+.plan .pdesc{font-size:11.5px;color:var(--muted);margin-top:4px}
+.plan .pprice{flex:none;font-size:28px;font-weight:800;letter-spacing:-.02em;color:var(--acc-text);text-shadow:0 0 24px rgba(77,163,255,.55);font-variant-numeric:tabular-nums}
+.plan.best .pprice{color:#fff}
 html[data-dir="left"]::view-transition-old(root){animation:vtOutL .2s ease both}
 html[data-dir="left"]::view-transition-new(root){animation:vtInL .42s var(--ease-out) both}
 html[data-dir="right"]::view-transition-old(root){animation:vtOutR .2s ease both}
@@ -250,6 +265,7 @@ html.vt #view,html.vt #view *{animation:none!important}
 :focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:6px}
 @media (max-width:480px){
   .card{padding:22px 18px;border-radius:18px}.opt{padding:14px 16px;gap:14px}.hrs{gap:14px}.num b{font-size:26px}.panel{padding:14px}
+  .tab{font-size:11.5px;gap:5px}.plan{padding:15px 16px;gap:12px}.plan .pprice{font-size:24px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
@@ -267,6 +283,7 @@ html.vt #view,html.vt #view *{animation:none!important}
     <nav class="tabs" id="tabs" aria-label="Key system sections" hidden>
       <a class="tab" href="#" data-tab="get"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M16 7l3 3M14 9l2 2"/></svg>Get a key</a>
       <a class="tab" href="#keys" data-tab="keys"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>My keys</a>
+      <a class="tab" href="#pricing" data-tab="pricing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 12 22l-9-9V4h9l8.6 8.6a1.4 1.4 0 0 1 0 .8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg>Pricing</a>
     </nav>
     <div id="view"></div>
   </main>
@@ -289,7 +306,7 @@ let countdownTimer, dashTimer = null, navSeq = 0, curTab = "";
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const rootEl = document.documentElement;
 const tabsEl = document.getElementById("tabs");
-const TAB_ORDER = { get: 0, keys: 1 };
+const TAB_ORDER = { get: 0, keys: 1, pricing: 2 };
 function setTab(tab) {
   tabsEl.hidden = !tab;
   if (tab) tabsEl.dataset.active = tab;
@@ -653,22 +670,56 @@ function renderDash(keys, flash) {
   dashTimer = setInterval(tick, 1000);
 }
 
+const PLANS = [
+  { name: "1 Week Key", desc: "Lasts 7 days after you claim it.", price: 1, icon: icon.key },
+  { name: "1 Month Key", desc: "Lasts 30 days after you claim it.", price: 4, icon: icon.key },
+  { name: "Lifetime Key", desc: "Never expires.", price: 10, icon: icon.shield, best: true },
+];
+
+function pricing() {
+  view.innerHTML = `
+    <div class="eyebrow">Pricing</div>
+    <h1>Price list</h1>
+    <p class="sub">Choose the key you want. Prices are in US dollars.</p>
+    <div class="plans">${PLANS.map((p) => `
+      <div class="plan${p.best ? " best" : ""}">
+        <div class="pi">${p.icon}</div>
+        <div class="pmeta">
+          <div class="pname">${esc(p.name)}${p.best ? '<span class="badge">Best value</span>' : ""}</div>
+          <div class="pdesc">${esc(p.desc)}</div>
+        </div>
+        <div class="pprice">$${p.price}</div>
+      </div>`).join("")}
+    </div>
+    <p class="note">${icon.shield}To buy a key, open a ticket in the Discord server at #🛒 | purchase.</p>`;
+  const plans = view.querySelector(".plans");
+  if (plans) plans.addEventListener("pointermove", (ev) => {
+    const o = ev.target.closest && ev.target.closest(".plan");
+    if (!o) return;
+    const r = o.getBoundingClientRect();
+    o.style.setProperty("--x", ev.clientX - r.left + "px");
+    o.style.setProperty("--y", ev.clientY - r.top + "px");
+  });
+}
+
 async function route() {
   const flash = new URLSearchParams(location.search).get("e");
   if (flash) history.replaceState(null, "", location.pathname + location.hash);
   const k = location.hash.slice(1).match(/^key-(24|12|6)$/);
   const isDash = location.hash === "#keys";
+  const isPricing = location.hash === "#pricing";
   const seq = ++navSeq;
   let err = null;
   try { currentUser = (await api("/api/me")).user; } catch (e) { currentUser = null; err = e.message; }
   if (seq !== navSeq) return;
-  const target = currentUser ? (isDash ? "keys" : "get") : "";
+  const target = currentUser ? (isPricing ? "pricing" : isDash ? "keys" : "get") : "";
   const dir = target && curTab && target !== curTab ? (TAB_ORDER[target] > TAB_ORDER[curTab] ? "left" : "right") : "";
   curTab = target;
   setTab(target || null);
   if (!currentUser) swap(() => userGate(flash, err));
   else if (k) progress(k[1], flash, dir);
   else if (isDash) dashboard(flash, dir);
+  else if (isPricing) swap(() => pricing(), dir);
   else swap(() => home(flash), dir);
   window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
 }
