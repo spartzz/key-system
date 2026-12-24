@@ -276,7 +276,8 @@ app.post("/api/feedback", limit("feedback", 10), wrap(async (req, res) => {
 app.get("/api/gift", limit("giftcheck", 120), wrap(async (req, res) => {
   const user = usernameOf(req), cid = client(req, res);
   if (!user || !(await userOwned(cid, user))) return res.json({ gift: null });
-  const [g] = await sql`select g.id, g.key, g.created_at, k.hours, k.expires_at, k.is_lifetime from gifts g left join keys k on k.key = g.key where lower(g.username) = lower(${user}) and g.seen_at is null order by g.created_at desc limit 1`;
+  // Only show gifts whose key still exists and has not expired.
+  const [g] = await sql`select g.id, g.key, g.created_at, k.hours, k.expires_at, k.is_lifetime from gifts g join keys k on k.key = g.key where lower(g.username) = lower(${user}) and g.seen_at is null and (k.is_lifetime or k.expires_at > now()) order by g.created_at desc limit 1`;
   res.json({ gift: g || null });
 }));
 
@@ -856,9 +857,9 @@ app.get("/admin", wrap(async (req, res) => {
           const d = await api("/api/admin/users/" + encodeURIComponent(giftTarget) + "/gift", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ amount, unit }) });
           gift.close();
           say("Gifted " + d.key + " to " + giftTarget);
-          await Promise.all([load(), loadUsers()]);
-        } catch (e) { giftTip(true, e.message); }
+        } catch (e) { giftTip(true, e.message); giftGo.textContent = label; giftGo.disabled = false; return; }
         giftGo.textContent = label; giftGo.disabled = false;
+        Promise.all([load(), loadUsers()]).catch((e) => say(e.message, true));
       };
       uList.addEventListener("click", (ev) => {
         const b = ev.target.closest("button[data-gift]");
