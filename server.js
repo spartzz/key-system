@@ -41,6 +41,8 @@ await sql`create table if not exists tickets (nonce text primary key, cid text n
 await sql`create table if not exists feedback (id serial primary key, username text not null, body text not null, created_at timestamptz not null default now())`;
 // Keys the admin gifted to a user. The public page shows unseen gifts first.
 await sql`create table if not exists gifts (id serial primary key, username text not null, key text not null, created_at timestamptz not null default now(), seen_at timestamptz)`;
+// Tracks the first user to reach 10 generated keys and win the special gift.
+await sql`create table if not exists leaderboard_prize (id int primary key, username text not null, awarded_at timestamptz not null default now())`;
 // One username belongs to one browser (cb_cid). The same name, in any upper/lower case, cannot be reused by another browser.
 await sql`create table if not exists users (username text primary key, cid text not null, created_at timestamptz not null default now())`;
 await sql`create unique index if not exists users_username_lower_idx on users (lower(username))`;
@@ -288,6 +290,48 @@ app.post("/api/gift/:id/seen", limit("giftseen", 120), wrap(async (req, res) => 
   if (!Number.isInteger(id) || id < 1) return res.status(400).json({ error: "That gift was not found." });
   await sql`update gifts set seen_at = now() where id = ${id} and lower(username) = lower(${user}) and seen_at is null`;
   res.json({ ok: true });
+}));
+
+// Leaderboard: top 5 users by keys they generated. The first to reach 10 wins a special gift.
+app.get("/api/leaderboard", limit("leaderboard", 60), wrap(async (req, res) => {
+  const user = usernameOf(req), cid = client(req, res);
+  if (!user || !(await userOwned(cid, user))) return res.status(401).json({ error: "Set your username first." });
+  // Find the first user to reach 10 generated (non-gifted) keys.
+  const [cand] = await sql`
+    with earned as (
+      select owner, created_at,
+        row_number() over (partition by lower(owner) order by created_at) as rn
+      from keys
+      where owner is not null and key not in (select key from gifts)
+    )
+    select owner as username from earned where rn = 10
+    order by created_at asc
+    limit 1
+  `;
+  if (cand) {
+    const [inserted] = await sql`insert into leaderboard_prize (id, username) values (1, ${cand.username}) on conflict (id) do nothing returning id`;
+    if (inserted) {
+      const owner = cand.username;
+      for (let i = 0; i < 8; i++) {
+        const key = makeKey();
+        try { await sql`insert into keys (key, hours, expires_at, is_lifetime, owner) values (${key}, 0, null, true, ${owner})`; }
+        catch (e) { if (e.code === "23505") continue; throw e; }
+        await sql`insert into gifts (username, key) values (${owner}, ${key})`;
+        break;
+      }
+    }
+  }
+  const top = await sql`
+    select (array_agg(owner order by created_at asc))[1] as username, count(*)::int as count
+    from keys
+    where owner is not null and key not in (select key from gifts)
+    group by lower(owner)
+    order by count desc, min(created_at) asc
+    limit 5
+  `;
+  const [meRow] = await sql`select count(*)::int as count from keys where lower(owner) = lower(${user}) and key not in (select key from gifts)`;
+  const [prize] = await sql`select username, awarded_at from leaderboard_prize where id = 1`;
+  res.json({ top, me: { username: user, count: meRow.count }, prize: prize || null });
 }));
 
 // For your script: GET /api/validate?key=CKBY-ABC-123

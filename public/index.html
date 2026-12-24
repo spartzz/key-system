@@ -188,12 +188,13 @@ h1{font-size:clamp(27px,6.6vw,33px);font-weight:800;letter-spacing:-.03em;line-h
 @keyframes burst{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
 @keyframes ripple{to{transform:scale(3.2);opacity:0}}
 /* Tabs + dashboard */
-.tabs{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:18px;padding:4px;border-radius:13px;border:1px solid var(--line);background:rgba(47,92,170,.08);box-shadow:inset 0 2px 0 rgba(255,255,255,.85)}
+.tabs{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:18px;padding:4px;border-radius:13px;border:1px solid var(--line);background:rgba(47,92,170,.08);box-shadow:inset 0 2px 0 rgba(255,255,255,.85)}
 .tabs[hidden]{display:none}
-.tabs::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 20px) / 4);border-radius:9px;background:linear-gradient(180deg,rgba(214,38,57,.2),rgba(214,38,57,.1));box-shadow:inset 0 0 0 1px var(--line-hi),0 4px 18px rgba(214,38,57,.2);transition:transform .42s var(--ease-out);pointer-events:none}
+.tabs::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 24px) / 5);border-radius:9px;background:linear-gradient(180deg,rgba(214,38,57,.2),rgba(214,38,57,.1));box-shadow:inset 0 0 0 1px var(--line-hi),0 4px 18px rgba(214,38,57,.2);transition:transform .42s var(--ease-out);pointer-events:none}
 .tabs[data-active="keys"]::before{transform:translateX(calc(100% + 4px))}
 .tabs[data-active="pricing"]::before{transform:translateX(calc(200% + 8px))}
 .tabs[data-active="feedback"]::before{transform:translateX(calc(300% + 12px))}
+.tabs[data-active="leaderboard"]::before{transform:translateX(calc(400% + 16px))}
 .tab{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:7px;height:38px;border-radius:9px;font-size:12.5px;font-weight:700;letter-spacing:.01em;color:var(--muted);text-decoration:none;transition:color .3s}
 .tab svg{width:14px;height:14px;opacity:.75;transition:opacity .3s,color .3s,transform .3s var(--ease)}
 .tab:hover{color:var(--text)}
@@ -260,6 +261,18 @@ h1{font-size:clamp(27px,6.6vw,33px);font-weight:800;letter-spacing:-.03em;line-h
 .card > header,.card > .tabs,.card > #view{position:relative;z-index:1}
 .coin{position:absolute;top:-14%;line-height:1;user-select:none;-webkit-user-select:none;pointer-events:none;will-change:transform,top;filter:drop-shadow(0 4px 8px rgba(0,0,0,.45));animation:coinFall 4s linear forwards}
 @keyframes coinFall{0%{top:-14%;transform:translateX(0) rotate(0deg);opacity:0}10%{opacity:1}88%{opacity:1}100%{top:106%;transform:translateX(var(--drift,0px)) rotate(var(--spin,360deg));opacity:0}}
+/* Leaderboards */
+.lboard{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:10px}
+.litem{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.7);box-shadow:0 4px 12px rgba(30,60,120,.06);animation:cardIn .5s var(--ease-out) both;transition:border-color .3s,transform .35s var(--ease-out),background .3s}
+.litem:hover{transform:translateY(-2px);border-color:var(--line-hi);background:#fff}
+.litem.winner{border-color:rgba(214,38,57,.4);background:linear-gradient(180deg,#fff7f8,#ffe9ec)}
+.lrank{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:10px;border:1px solid var(--line-hi);background:rgba(77,163,255,.1);color:var(--acc-text);font-weight:800;font-size:13px}
+.lname{flex:1;min-width:0;font-size:14px;font-weight:700;letter-spacing:-.01em;word-break:break-word}
+.lcount{flex:none;font-size:12px;font-weight:700;color:var(--muted)}
+.lbadge{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;font-size:9.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#fff;background:linear-gradient(180deg,#ff5a6e,#c8203a)}
+.prizebox{margin-top:16px;padding:14px 16px;border-radius:14px;border:1px solid var(--line-hi);background:rgba(77,163,255,.08);font-size:13px;font-weight:600;color:var(--text)}
+.prizebox.muted{background:rgba(47,92,170,.06);color:var(--muted);font-weight:500}
+.prizebox b{color:var(--acc-text)}
 /* Gift popup from the owner */
 .giftwrap{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(23,36,59,.42);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);animation:viewIn .35s var(--ease-out) both}
 .giftwrap[hidden]{display:none}
@@ -327,6 +340,7 @@ html.vt #view,html.vt #view *{animation:none!important}
       <a class="tab" href="#keys" data-tab="keys"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>My keys</a>
       <a class="tab" href="#pricing" data-tab="pricing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 12 22l-9-9V4h9l8.6 8.6a1.4 1.4 0 0 1 0 .8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg>Pricing</a>
       <a class="tab" href="#feedback" data-tab="feedback"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Feedback</a>
+      <a class="tab" href="#leaderboard" data-tab="leaderboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M6 4h12v5a6 6 0 0 1-12 0V4zM9 18h6M12 15v3"/></svg>Leaderboards</a>
     </nav>
     <div id="view"></div>
   </main>
@@ -359,7 +373,7 @@ let countdownTimer, dashTimer = null, navSeq = 0, curTab = "", giftChecked = fal
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const rootEl = document.documentElement;
 const tabsEl = document.getElementById("tabs");
-const TAB_ORDER = { get: 0, keys: 1, pricing: 2, feedback: 3 };
+const TAB_ORDER = { get: 0, keys: 1, pricing: 2, feedback: 3, leaderboard: 4 };
 function setTab(tab) {
   tabsEl.hidden = !tab;
   if (tab) tabsEl.dataset.active = tab;
@@ -820,6 +834,48 @@ function feedback() {
   };
 }
 
+async function leaderboard(dir) {
+  let d;
+  try { d = await api("/api/leaderboard"); }
+  catch (e) {
+    if (location.hash !== "#leaderboard") return;
+    swap(() => {
+      view.innerHTML = `
+        <div class="eyebrow">Leaderboards</div>
+        <h1>Top generators</h1>
+        <div class="kerror">${esc(e.message)}</div>
+        <button class="start" type="button" id="lretry" style="margin-top:16px">Try again</button>`;
+      document.getElementById("lretry").onclick = () => { const b = document.getElementById("lretry"); b.disabled = true; b.textContent = "Loading…"; leaderboard(""); };
+    }, dir);
+    return;
+  }
+  if (location.hash !== "#leaderboard") return;
+  swap(() => renderLeaderboard(d), dir);
+}
+
+function renderLeaderboard(d) {
+  const top = d.top || [];
+  const prize = d.prize;
+  const me = d.me || null;
+  const rows = top.map((u, i) => {
+    const rank = i + 1;
+    const medal = rank === 1 ? "🥇" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : "#" + rank;
+    const isWinner = !!(prize && prize.username && prize.username.toLowerCase() === String(u.username).toLowerCase());
+    return '<li class="litem' + (isWinner ? " winner" : "") + '">' +
+      '<span class="lrank">' + medal + '</span>' +
+      '<span class="lname">' + esc(u.username) + (isWinner ? ' <span class="lbadge">Winner</span>' : "") + '</span>' +
+      '<span class="lcount">' + u.count + ' key' + (u.count === 1 ? "" : "s") + '</span>' +
+      '</li>';
+  }).join("");
+  view.innerHTML = `
+    <div class="eyebrow">Leaderboards</div>
+    <h1>Top generators</h1>
+    <p class="sub">Top 5 users by keys generated. The first to reach 10 generated keys wins a special gift.</p>
+    ${prize ? '<div class="prizebox">🏆 Winner: <b>' + esc(prize.username) + '</b> — special gift awarded.</div>' : '<div class="prizebox muted">No winner yet. First to 10 generated keys wins.</div>'}
+    ${top.length ? '<ul class="lboard">' + rows + '</ul>' : '<div class="kempty"><div class="ei">' + icon.key + '</div><div class="et">No keys yet</div><p>Be the first to generate a key.</p></div>'}
+    ${me ? '<p class="who" style="margin-top:16px">You: <b>' + esc(me.username) + '</b> — ' + me.count + ' generated key' + (me.count === 1 ? "" : "s") + '</p>' : ""}`;
+}
+
 function showGift(g) {
   const wrap = document.getElementById("giftwrap");
   if (!wrap || !g) return;
@@ -860,11 +916,12 @@ async function route() {
   const isDash = location.hash === "#keys";
   const isPricing = location.hash === "#pricing";
   const isFeedback = location.hash === "#feedback";
+  const isLeaderboard = location.hash === "#leaderboard";
   const seq = ++navSeq;
   let err = null;
   try { currentUser = (await api("/api/me")).user; } catch (e) { currentUser = null; err = e.message; }
   if (seq !== navSeq) return;
-  const target = currentUser ? (isPricing ? "pricing" : isDash ? "keys" : isFeedback ? "feedback" : "get") : "";
+  const target = currentUser ? (isLeaderboard ? "leaderboard" : isPricing ? "pricing" : isDash ? "keys" : isFeedback ? "feedback" : "get") : "";
   const dir = target && curTab && target !== curTab ? (TAB_ORDER[target] > TAB_ORDER[curTab] ? "left" : "right") : "";
   curTab = target;
   setTab(target || null);
@@ -873,6 +930,7 @@ async function route() {
   else if (isDash) dashboard(flash, dir);
   else if (isPricing) swap(() => pricing(), dir);
   else if (isFeedback) swap(() => feedback(), dir);
+  else if (isLeaderboard) leaderboard(dir);
   else swap(() => home(flash), dir);
   window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
   maybeGift();
