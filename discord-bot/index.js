@@ -10,6 +10,9 @@ import {
   ButtonBuilder,
   ButtonStyle,
   AttachmentBuilder,
+  ModalBuilder,
+  TextInputBuilder,
+  TextInputStyle,
   MessageFlags,
 } from 'discord.js';
 import { fileURLToPath } from 'node:url';
@@ -23,6 +26,9 @@ if (!TOKEN || !CLIENT_ID || !GUILD_ID || !KEY_URL) {
   console.error('Missing env vars. Check .env');
   process.exit(1);
 }
+
+const KEY_RE = /^CKBY-[A-Z0-9]{3}-[A-Z0-9]{3}$/;
+const PIKACHU_PATH = fileURLToPath(new URL('./pikachu.png', import.meta.url));
 
 const client = new Client({ intents: [GatewayIntentBits.Guilds] });
 
@@ -57,14 +63,43 @@ function keyRow() {
     new ButtonBuilder()
       .setLabel('🔑 Get Key')
       .setStyle(ButtonStyle.Link)
-      .setURL(KEY_URL)
+      .setURL(KEY_URL),
+    new ButtonBuilder()
+      .setCustomId('check_key')
+      .setLabel('🔍 Check Key')
+      .setStyle(ButtonStyle.Secondary)
   );
 }
 
-const PIKACHU_PATH = fileURLToPath(new URL('./pikachu.png', import.meta.url));
-
 function keyFile() {
   return new AttachmentBuilder(PIKACHU_PATH, { name: 'pikachu.png' });
+}
+
+function keyModal() {
+  const input = new TextInputBuilder()
+    .setCustomId('key_input')
+    .setLabel('Paste your key')
+    .setPlaceholder('CKBY-XXX-XXX')
+    .setStyle(TextInputStyle.Short)
+    .setRequired(true);
+  return new ModalBuilder()
+    .setCustomId('check_key_modal')
+    .setTitle('Check your key')
+    .addComponents(new ActionRowBuilder().addComponents(input));
+}
+
+async function checkKey(key) {
+  const res = await fetch(`${KEY_URL}/api/validate?key=${encodeURIComponent(key)}`);
+  if (!res.ok) throw new Error('Key server returned ' + res.status);
+  const data = await res.json();
+  if (!data.valid) {
+    return `❌ **${key}** is expired or not valid.`;
+  }
+  if (data.lifetime || !data.expiresAt) {
+    return `✅ **${key}** is active. It never expires.`;
+  }
+  const ts = Math.floor(new Date(data.expiresAt).getTime() / 1000);
+  return `✅ **${key}** is active. It expires <t:${ts}:R> (<t:${ts}:f>).`;
 }
 
 client.once('clientReady', async () => {
@@ -82,22 +117,42 @@ client.once('clientReady', async () => {
 });
 
 client.on('interactionCreate', async (interaction) => {
-  if (!interaction.isChatInputCommand()) return;
-  if (interaction.commandName !== 'getkey') return;
   try {
-    await interaction.reply({
-      embeds: [keyEmbed()],
-      components: [keyRow()],
-      files: [keyFile()],
-    });
+    if (interaction.isChatInputCommand()) {
+      if (interaction.commandName !== 'getkey') return;
+      await interaction.reply({
+        embeds: [keyEmbed()],
+        components: [keyRow()],
+        files: [keyFile()],
+      });
+      return;
+    }
+
+    if (interaction.isButton() && interaction.customId === 'check_key') {
+      await interaction.showModal(keyModal());
+      return;
+    }
+
+    if (interaction.isModalSubmit() && interaction.customId === 'check_key_modal') {
+      const key = interaction.fields.getTextInputValue('key_input').trim().toUpperCase();
+      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+      if (!KEY_RE.test(key)) {
+        await interaction.editReply('That is not a valid key. A key looks like CKBY-XXX-XXX.');
+        return;
+      }
+      const msg = await checkKey(key);
+      await interaction.editReply(msg);
+    }
   } catch (err) {
     console.error(err);
     const flags = MessageFlags.Ephemeral;
-    if (interaction.replied || interaction.deferred) {
-      await interaction.followUp({ content: 'Something went wrong.', flags });
-    } else {
-      await interaction.reply({ content: 'Something went wrong.', flags });
-    }
+    try {
+      if (interaction.replied || interaction.deferred) {
+        await interaction.followUp({ content: 'Something went wrong.', flags });
+      } else if (interaction.isRepliable()) {
+        await interaction.reply({ content: 'Something went wrong.', flags });
+      }
+    } catch {}
   }
 });
 
