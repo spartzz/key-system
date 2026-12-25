@@ -21,7 +21,7 @@
 }
 *{box-sizing:border-box;margin:0}
 ::selection{background:rgba(214,38,57,.22);color:#17243b}
-html{background:var(--bg);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
+html{background:var(--bg);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);scroll-padding-top:env(safe-area-inset-top,0px)}
 body{
   position:relative;min-height:100dvh;display:grid;place-items:center;padding:36px 16px;overflow-x:hidden;
   font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--text);-webkit-font-smoothing:antialiased;
@@ -42,7 +42,7 @@ body::after{width:48vmax;height:48vmax;right:-18vmax;bottom:-20vmax;background:r
 .card{
   position:relative;padding:30px;border-radius:24px;border:1px solid var(--line);overflow:hidden;
   background:linear-gradient(160deg,rgba(255,255,255,.94),rgba(240,247,255,.96));
-  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
   box-shadow:0 30px 80px rgba(30,60,120,.22),0 0 100px rgba(140,185,255,.25),inset 0 1px 0 rgba(255,255,255,.9);
   animation:rise .8s var(--ease-out) both;
 }
@@ -56,8 +56,7 @@ body::after{width:48vmax;height:48vmax;right:-18vmax;bottom:-20vmax;background:r
 @keyframes pop{0%{opacity:0;transform:scale(.8)}60%{transform:scale(1.06)}100%{opacity:1;transform:scale(1)}}
 @keyframes shimmer{to{transform:translateX(100%)}}
 
-header{view-transition-name:brand;display:flex;align-items:center;gap:14px;padding-bottom:22px;border-bottom:1px solid rgba(47,92,170,.1)}
-::view-transition-group(brand),::view-transition-old(brand),::view-transition-new(brand){animation:none}
+header{display:flex;align-items:center;gap:14px;padding-bottom:22px;border-bottom:1px solid rgba(47,92,170,.1)}
 .logo{width:48px;height:53px;object-fit:contain;filter:drop-shadow(0 3px 8px rgba(30,60,120,.22))}
 .brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:17px;letter-spacing:.01em;text-transform:uppercase}
 .brand svg{width:15px;height:15px;color:var(--acc);filter:drop-shadow(0 0 6px rgba(214,38,57,.45))}
@@ -190,7 +189,7 @@ h1{font-size:clamp(27px,6.6vw,33px);font-weight:800;letter-spacing:-.03em;line-h
 /* Tabs + dashboard */
 .tabs{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:18px;padding:4px;border-radius:13px;border:1px solid var(--line);background:rgba(47,92,170,.08);box-shadow:inset 0 2px 0 rgba(255,255,255,.85)}
 .tabs[hidden]{display:none}
-.tabs::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 24px) / 5);border-radius:9px;background:linear-gradient(180deg,rgba(214,38,57,.2),rgba(214,38,57,.1));box-shadow:inset 0 0 0 1px var(--line-hi),0 4px 18px rgba(214,38,57,.2);transition:transform .42s var(--ease-out);pointer-events:none}
+.tabs::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 24px) / 5);border-radius:9px;background:linear-gradient(180deg,rgba(214,38,57,.2),rgba(214,38,57,.1));box-shadow:inset 0 0 0 1px var(--line-hi),0 4px 18px rgba(214,38,57,.2);transition:transform .38s var(--ease-out);pointer-events:none;will-change:transform}
 .tabs[data-active="keys"]::before{transform:translateX(calc(100% + 4px))}
 .tabs[data-active="pricing"]::before{transform:translateX(calc(200% + 8px))}
 .tabs[data-active="feedback"]::before{transform:translateX(calc(300% + 12px))}
@@ -299,23 +298,10 @@ h1{font-size:clamp(27px,6.6vw,33px);font-weight:800;letter-spacing:-.03em;line-h
 .xmas .g{color:#1f8a4c}
 @keyframes xmasBob{0%,100%{transform:translateY(0) rotate(-.6deg)}50%{transform:translateY(-5px) rotate(.6deg)}}
 @keyframes snowFall{0%{transform:translate3d(0,-10vh,0) rotate(0deg);opacity:0}8%{opacity:.9}100%{transform:translate3d(var(--sx,0px),110vh,0) rotate(var(--sr,360deg));opacity:.9}}
-html[data-dir="left"]::view-transition-old(root){animation:vtOutL .2s ease both}
-html[data-dir="left"]::view-transition-new(root){animation:vtInL .42s var(--ease-out) both}
-html[data-dir="right"]::view-transition-old(root){animation:vtOutR .2s ease both}
-html[data-dir="right"]::view-transition-new(root){animation:vtInR .42s var(--ease-out) both}
-@keyframes vtOutL{to{opacity:0;transform:translateX(-26px)}}
-@keyframes vtInL{from{opacity:0;transform:translateX(26px)}}
-@keyframes vtOutR{to{opacity:0;transform:translateX(26px)}}
-@keyframes vtInR{from{opacity:0;transform:translateX(-26px)}}
-#view.in-left{animation:viewInL .45s var(--ease-out) both}
-#view.in-right{animation:viewInR .45s var(--ease-out) both}
-@keyframes viewInL{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:none}}
-@keyframes viewInR{from{opacity:0;transform:translateX(-26px)}to{opacity:1;transform:none}}
-html.vt #view,html.vt #view *{animation:none!important}
-::view-transition-old(root){animation:vtOut .18s ease both}
-::view-transition-new(root){animation:vtIn .4s var(--ease-out) both}
-@keyframes vtOut{to{opacity:0;transform:translateY(-8px) scale(.99)}}
-@keyframes vtIn{from{opacity:0;transform:translateY(10px) scale(.99)}}
+#view.in-left{animation:viewInL .3s var(--ease-out) both}
+#view.in-right{animation:viewInR .3s var(--ease-out) both}
+@keyframes viewInL{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+@keyframes viewInR{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
 :focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:6px}
 @media (max-width:480px){
   .card{padding:22px 18px;border-radius:18px}.opt{padding:14px 16px;gap:14px}.hrs{gap:14px}.num b{font-size:26px}.panel{padding:14px}
@@ -382,9 +368,8 @@ const view = document.getElementById("view");
 const USER_RE = /^[A-Za-z0-9_]{2,20}$/;
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let currentUser = null;
-let countdownTimer, dashTimer = null, navSeq = 0, curTab = "", giftChecked = false;
+let countdownTimer, dashTimer = null, navSeq = 0, curTab = "", giftChecked = false, userLoaded = false, viewSeq = 0;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const rootEl = document.documentElement;
 const tabsEl = document.getElementById("tabs");
 const TAB_ORDER = { get: 0, keys: 1, pricing: 2, feedback: 3, leaderboard: 4 };
 function setTab(tab) {
@@ -396,23 +381,13 @@ function setTab(tab) {
     if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
 }
-function setDir(dir) {
-  if (dir) rootEl.dataset.dir = dir; else delete rootEl.dataset.dir;
-}
-const swap = (fn, dir) => {
-  setDir(dir);
+function swap(fn, dir) {
+  viewSeq++;
   clearInterval(countdownTimer); countdownTimer = null;
   clearInterval(dashTimer); dashTimer = null;
   stopMoney();
-  if (document.startViewTransition && !reduced) {
-    rootEl.classList.add("vt");
-    let t;
-    try { t = document.startViewTransition(fn); }
-    catch (e) { rootEl.classList.remove("vt"); fn(); replay(dir); return; }
-    if (t && t.finished) t.finished.then(() => rootEl.classList.remove("vt"), () => rootEl.classList.remove("vt"));
-    return;
-  }
-  fn(); replay(dir);
+  fn();
+  replay(dir);
 }
 function burst(el) {
   if (reduced) return;
@@ -438,12 +413,14 @@ document.addEventListener("pointerdown", (ev) => {
 });
 const card = document.querySelector(".card");
 card.addEventListener("pointermove", (e) => {
+  if (e.pointerType !== "mouse") return;
   const r = card.getBoundingClientRect();
   card.style.setProperty("--mx", e.clientX - r.left + "px");
   card.style.setProperty("--my", e.clientY - r.top + "px");
 });
 function replay(dir) {
   view.className = dir === "left" ? "in-left" : dir === "right" ? "in-right" : "";
+  if (reduced || !dir) return;
   view.style.animation = "none";
   void view.offsetWidth;
   view.style.animation = "";
@@ -474,6 +451,32 @@ async function api(path, body) {
   return d;
 }
 
+// Prefetch tab data on hover or focus. A prefetched promise is used once, then removed.
+const pf = new Map();
+function prefetch(path) {
+  if (pf.has(path)) return;
+  const p = api(path);
+  p.catch(() => { if (pf.get(path) === p) pf.delete(path); });
+  pf.set(path, p);
+}
+function takeApi(path) {
+  const p = pf.get(path);
+  if (p) { pf.delete(path); return p; }
+  return api(path);
+}
+function prefetchFrom(ev) {
+  const a = ev.target && ev.target.closest ? ev.target.closest("a.tab, a.opt") : null;
+  if (!a) return;
+  const tab = a.dataset.tab;
+  if (tab) {
+    if (tab === curTab) return;
+    if (tab === "keys") prefetch("/api/my-keys");
+    else if (tab === "leaderboard") prefetch("/api/leaderboard");
+  } else if (a.dataset.h) prefetch("/api/state?tier=" + a.dataset.h);
+}
+document.addEventListener("pointerover", prefetchFrom);
+document.addEventListener("focusin", prefetchFrom);
+
 function userGate(flash, err) {
   setTab(null);
   view.innerHTML = `
@@ -495,7 +498,7 @@ function userGate(flash, err) {
     if (!USER_RE.test(name)) { um.textContent = "Use 2 to 20 letters, numbers, or underscores."; um.classList.add("bad"); return; }
     const btn = form.querySelector("button");
     btn.disabled = true; um.textContent = ""; um.classList.remove("bad"); btn.textContent = "Saving…";
-    try { const d = await api("/api/me", { user: name }); currentUser = d.user; giftChecked = false; route(); }
+    try { const d = await api("/api/me", { user: name }); currentUser = d.user; userLoaded = true; pf.clear(); giftChecked = false; route(); }
     catch (e) { um.textContent = e.message; um.classList.add("bad"); btn.disabled = false; btn.textContent = "Continue"; }
   };
 }
@@ -507,7 +510,7 @@ function home(flash) {
     ${flash && FLASH[flash] ? `<p class="msg bad" role="status">${esc(FLASH[flash])}</p>` : ""}
     ${currentUser ? `<p class="who">Signed in as <b>${esc(currentUser)}</b><button type="button" class="link" id="chg">Change</button></p>` : ""}
     <div class="opts">${TIERS.map((t) => `
-      <a class="opt" href="#key-${t.h}">
+      <a class="opt" href="#key-${t.h}" data-h="${t.h}">
         <img class="lv" src="${LV}" alt="" width="42" height="20">
         <div class="meta">
           <div class="t">${t.n} checkpoint${t.n > 1 ? "s" : ""}${t.best ? '<span class="badge">Best value</span>' : ""}</div>
@@ -520,6 +523,7 @@ function home(flash) {
     <div class="center">${watch()}</div>`;
   const opts = view.querySelector(".opts");
   if (opts) opts.addEventListener("pointermove", (ev) => {
+    if (ev.pointerType !== "mouse") return;
     const o = ev.target.closest && ev.target.closest(".opt");
     if (!o) return;
     const r = o.getBoundingClientRect();
@@ -527,7 +531,7 @@ function home(flash) {
     o.style.setProperty("--y", ev.clientY - r.top + "px");
   });
   const chg = document.getElementById("chg");
-  if (chg) chg.onclick = () => swap(() => userGate());
+  if (chg) chg.onclick = () => { curTab = ""; setTab(null); swap(() => userGate()); };
 }
 
 async function copyKey(key) {
@@ -571,25 +575,40 @@ function showKey(msg, key, expiresAt) {
   burst(c);
 }
 
-async function progress(h, flash, dir) {
-  const t = tier(h);
-  const back = () => { location.hash = ""; };
-  let s;
-  try { s = await api("/api/state?tier=" + h); }
-  catch (e) {
-    swap(() => {
-      view.innerHTML = `<button class="back" type="button" id="back">← Back</button><p class="sub" style="margin-top:18px">${esc(e.message)}</p>`;
-      document.getElementById("back").onclick = () => swap(back);
-    }, dir);
-    return;
-  }
-  if (location.hash !== "#key-" + h) return;
-  video = s.video || video;
-  s.flash = flash;
-  swap(() => renderProgress(t, s, back), dir);
+const goHome = () => { if (location.hash) location.replace(location.pathname + location.search); };
+
+function renderProgressLoading() {
+  view.innerHTML = `
+    <button class="back" type="button" id="back">← Back</button>
+    <div class="eyebrow">Linkvertise</div>
+    <h1>Get your key</h1>
+    <p class="sub">Loading your progress…</p>`;
+  document.getElementById("back").onclick = goHome;
 }
 
-function renderProgress(t, s, back) {
+function renderProgressError(msg) {
+  view.innerHTML = `<button class="back" type="button" id="back">← Back</button><p class="sub" style="margin-top:18px">${esc(msg)}</p>`;
+  document.getElementById("back").onclick = goHome;
+}
+
+async function progress(h, flash, dir) {
+  const t = tier(h);
+  swap(() => renderProgressLoading(), dir);
+  const seq = viewSeq;
+  let s;
+  try { s = await takeApi("/api/state?tier=" + h); }
+  catch (e) {
+    if (seq !== viewSeq || location.hash !== "#key-" + h) return;
+    renderProgressError(e.message);
+    return;
+  }
+  if (seq !== viewSeq || location.hash !== "#key-" + h) return;
+  video = s.video || video;
+  s.flash = flash;
+  renderProgress(t, s);
+}
+
+function renderProgress(t, s) {
   clearInterval(countdownTimer);
   const h = t.h, flash = s.flash;
   const done = Math.min(s.done, t.n), all = done >= t.n;
@@ -616,7 +635,7 @@ function renderProgress(t, s, back) {
     <p class="msg" id="msg" role="status"></p>
     <p class="saved">Your progress is saved in this browser.</p>`;
   requestAnimationFrame(() => requestAnimationFrame(() => { const f = document.getElementById("fill"); if (f) f.style.width = (done / t.n) * 100 + "%"; }));
-  document.getElementById("back").onclick = () => swap(back);
+  document.getElementById("back").onclick = goHome;
   const btn = document.getElementById("start"), msg = document.getElementById("msg"), ret = document.getElementById("ret"), flashEl = document.getElementById("flash");
   const label = () => {
     btn.textContent = key ? "Copy key" : all ? "Claim your key" : "Start checkpoint " + (done + 1);
@@ -635,7 +654,7 @@ function renderProgress(t, s, back) {
       if (all) {
         const d = await api("/api/claim", { tier: t.h });
         if (location.hash !== "#key-" + h) return;
-        key = d.key; showKey(msg, d.key, d.expiresAt); label();
+        key = d.key; pf.clear(); showKey(msg, d.key, d.expiresAt); label();
       } else {
         const d = await api("/api/start", { tier: t.h });
         location.href = d.url; return;
@@ -646,25 +665,27 @@ function renderProgress(t, s, back) {
 }
 
 async function dashboard(flash, dir) {
+  swap(() => {
+    view.innerHTML = `
+      <div class="eyebrow">Dashboard</div>
+      <h1>My keys</h1>
+      <p class="sub">Loading your keys…</p>`;
+  }, dir);
+  const seq = viewSeq;
   let d;
-  try { d = await api("/api/my-keys"); }
+  try { d = await takeApi("/api/my-keys"); }
   catch (e) {
-    if (location.hash !== "#keys") return;
-    swap(() => {
-      view.innerHTML = `
-        <div class="eyebrow">Dashboard</div>
-        <h1>My keys</h1>
-        <div class="kerror">${esc(e.message)}</div>
-        <button class="start" type="button" id="dretry" style="margin-top:16px">Try again</button>`;
-      document.getElementById("dretry").onclick = (ev) => {
-        const b = ev.currentTarget; b.disabled = true; b.textContent = "Loading…";
-        dashboard(flash, "");
-      };
-    }, dir);
+    if (seq !== viewSeq || location.hash !== "#keys") return;
+    view.innerHTML = `
+      <div class="eyebrow">Dashboard</div>
+      <h1>My keys</h1>
+      <div class="kerror">${esc(e.message)}</div>
+      <button class="start" type="button" id="dretry" style="margin-top:16px">Try again</button>`;
+    document.getElementById("dretry").onclick = () => dashboard(flash, "");
     return;
   }
-  if (location.hash !== "#keys") return;
-  swap(() => renderDash(d.keys || [], flash), dir);
+  if (seq !== viewSeq || location.hash !== "#keys") return;
+  renderDash(d.keys || [], flash);
 }
 
 function renderDash(keys, flash) {
@@ -780,7 +801,7 @@ function startMoney() {
     setTimeout(() => s.remove(), dur * 1000 + 120);
   };
   for (let i = 0; i < 5; i++) setTimeout(spawn, i * 170);
-  moneyTimer = setInterval(spawn, 340);
+  moneyTimer = setInterval(spawn, 440);
 }
 
 const PLANS = [
@@ -807,6 +828,7 @@ function pricing() {
     <p class="note">${icon.shield}To buy a key, open a ticket in the Discord server at #🛒 | purchase.</p>`;
   const plans = view.querySelector(".plans");
   if (plans) plans.addEventListener("pointermove", (ev) => {
+    if (ev.pointerType !== "mouse") return;
     const o = ev.target.closest && ev.target.closest(".plan");
     if (!o) return;
     const r = o.getBoundingClientRect();
@@ -848,22 +870,27 @@ function feedback() {
 }
 
 async function leaderboard(dir) {
+  swap(() => {
+    view.innerHTML = `
+      <div class="eyebrow">Leaderboards</div>
+      <h1>Top generators</h1>
+      <p class="sub">Loading leaderboard…</p>`;
+  }, dir);
+  const seq = viewSeq;
   let d;
-  try { d = await api("/api/leaderboard"); }
+  try { d = await takeApi("/api/leaderboard"); }
   catch (e) {
-    if (location.hash !== "#leaderboard") return;
-    swap(() => {
-      view.innerHTML = `
-        <div class="eyebrow">Leaderboards</div>
-        <h1>Top generators</h1>
-        <div class="kerror">${esc(e.message)}</div>
-        <button class="start" type="button" id="lretry" style="margin-top:16px">Try again</button>`;
-      document.getElementById("lretry").onclick = () => { const b = document.getElementById("lretry"); b.disabled = true; b.textContent = "Loading…"; leaderboard(""); };
-    }, dir);
+    if (seq !== viewSeq || location.hash !== "#leaderboard") return;
+    view.innerHTML = `
+      <div class="eyebrow">Leaderboards</div>
+      <h1>Top generators</h1>
+      <div class="kerror">${esc(e.message)}</div>
+      <button class="start" type="button" id="lretry" style="margin-top:16px">Try again</button>`;
+    document.getElementById("lretry").onclick = () => leaderboard("");
     return;
   }
-  if (location.hash !== "#leaderboard") return;
-  swap(() => renderLeaderboard(d), dir);
+  if (seq !== viewSeq || location.hash !== "#leaderboard") return;
+  renderLeaderboard(d);
 }
 
 function renderLeaderboard(d) {
@@ -918,22 +945,41 @@ async function maybeGift() {
   if (giftChecked || !currentUser) return;
   giftChecked = true;
   let d;
-  try { d = await api("/api/gift"); } catch (e) { return; }
+  try { d = await api("/api/gift"); } catch (e) { giftChecked = false; return; }
   if (d && d.gift) showGift(d.gift);
+}
+
+document.addEventListener("keydown", (ev) => {
+  if (ev.key !== "Escape") return;
+  const wrap = document.getElementById("giftwrap");
+  if (!wrap || wrap.hidden) return;
+  const close = document.getElementById("giftclose");
+  if (close) close.click(); else wrap.hidden = true;
+});
+
+function revalidate(seq) {
+  api("/api/me").then((d) => {
+    if (seq !== navSeq) return;
+    if (d.user !== currentUser) { currentUser = d.user; route(); }
+  }).catch(() => {});
 }
 
 async function route() {
   const flash = new URLSearchParams(location.search).get("e");
   if (flash) history.replaceState(null, "", location.pathname + location.hash);
+  const seq = ++navSeq;
+  let err = null;
+  if (!userLoaded) {
+    if (!view.innerHTML) view.innerHTML = `<p class="sub">Loading…</p>`;
+    try { currentUser = (await api("/api/me")).user; userLoaded = true; }
+    catch (e) { currentUser = null; err = e.message; }
+    if (seq !== navSeq) return;
+  }
   const k = location.hash.slice(1).match(/^key-(24|12|6)$/);
   const isDash = location.hash === "#keys";
   const isPricing = location.hash === "#pricing";
   const isFeedback = location.hash === "#feedback";
   const isLeaderboard = location.hash === "#leaderboard";
-  const seq = ++navSeq;
-  let err = null;
-  try { currentUser = (await api("/api/me")).user; } catch (e) { currentUser = null; err = e.message; }
-  if (seq !== navSeq) return;
   const target = currentUser ? (isLeaderboard ? "leaderboard" : isPricing ? "pricing" : isDash ? "keys" : isFeedback ? "feedback" : "get") : "";
   const dir = target && curTab && target !== curTab ? (TAB_ORDER[target] > TAB_ORDER[curTab] ? "left" : "right") : "";
   curTab = target;
@@ -945,8 +991,9 @@ async function route() {
   else if (isFeedback) swap(() => feedback(), dir);
   else if (isLeaderboard) leaderboard(dir);
   else swap(() => home(flash), dir);
-  window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+  if (window.scrollY > 0) window.scrollTo(0, 0);
   maybeGift();
+  if (userLoaded) revalidate(seq);
 }
 addEventListener("hashchange", route);
 addEventListener("pageshow", (ev) => { if (ev.persisted) route(); });
@@ -965,7 +1012,7 @@ route();
 (function snow() {
   const box = document.getElementById("snow");
   if (!box || reduced) return;
-  for (let i = 0; i < 46; i++) {
+  for (let i = 0; i < 30; i++) {
     const f = document.createElement("i");
     const size = 2 + Math.random() * 4;
     f.style.width = f.style.height = size.toFixed(1) + "px";
