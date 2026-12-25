@@ -199,7 +199,7 @@ app.get("/done/:tier/:step", limit("done", 30), wrap(async (req, res) => {
 
 // Username: no password, but each username is locked to the browser that first used it.
 const TAKEN = "That username is already taken. Choose another one.";
-app.get("/api/me", wrap(async (req, res) => {
+app.get("/api/me", limit("meget", 240), wrap(async (req, res) => {
   const cid = client(req, res);
   const user = usernameOf(req);
   if (!user) return res.json({ user: null });
