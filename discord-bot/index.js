@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 const TOKEN = process.env.DISCORD_TOKEN;
 const CLIENT_ID = process.env.CLIENT_ID;
 const GUILD_ID = process.env.GUILD_ID;
-const KEY_URL = process.env.KEY_URL;
+const KEY_URL = (process.env.KEY_URL || '').replace(/\/+$/, '');
 
 if (!TOKEN || !CLIENT_ID || !GUILD_ID || !KEY_URL) {
   console.error('Missing env vars. Check .env');
@@ -89,7 +89,9 @@ function keyModal() {
 }
 
 async function checkKey(key) {
-  const res = await fetch(`${KEY_URL}/api/validate?key=${encodeURIComponent(key)}`);
+  const res = await fetch(`${KEY_URL}/api/validate?key=${encodeURIComponent(key)}`, {
+    signal: AbortSignal.timeout(8000),
+  });
   if (!res.ok) throw new Error('Key server returned ' + res.status);
   const data = await res.json();
   if (!data.valid) {

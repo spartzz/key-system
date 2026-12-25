@@ -406,7 +406,7 @@ body::after{width:44vmax;height:44vmax;right:-16vmax;bottom:-18vmax;background:r
 @keyframes xmasBob{0%,100%{transform:translateY(0) rotate(-.6deg)}50%{transform:translateY(-5px) rotate(.6deg)}}
 .wrap{position:relative;z-index:1;max-width:1040px;margin:0 auto;padding:36px 20px;animation:rise .6s var(--ease-out) both}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-.card{position:relative;max-width:380px;margin:12vh auto;padding:30px;border-radius:20px;border:1px solid var(--line);background:linear-gradient(160deg,rgba(255,255,255,.94),rgba(240,247,255,.96));-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 30px 80px rgba(30,60,120,.22),0 0 100px rgba(140,185,255,.25),inset 0 1px 0 rgba(255,255,255,.9);animation:rise .7s var(--ease-out) both;overflow:hidden}
+.card{position:relative;max-width:380px;margin:12vh auto;padding:30px;border-radius:20px;border:1px solid var(--line);background:linear-gradient(160deg,rgba(255,255,255,.94),rgba(240,247,255,.96));box-shadow:0 30px 80px rgba(30,60,120,.22),0 0 100px rgba(140,185,255,.25),inset 0 1px 0 rgba(255,255,255,.9);animation:rise .7s var(--ease-out) both;overflow:hidden}
 .card::before{content:"";position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--acc),#2e9e5b,var(--acc),transparent);background-size:200% 100%;animation:borderSlide 5s linear infinite}
 @keyframes borderSlide{to{background-position:-200% 0}}
 .card button[type=submit]{width:100%}
@@ -525,7 +525,7 @@ dialog.gen .sub{margin-bottom:0}
 (function () {
   var box = document.getElementById("snow");
   if (!box || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  for (var i = 0; i < 46; i++) {
+  for (var i = 0; i < 30; i++) {
     var f = document.createElement("i");
     var size = 2 + Math.random() * 4;
     f.style.width = f.style.height = size.toFixed(1) + "px";
@@ -694,16 +694,19 @@ app.get("/admin", wrap(async (req, res) => {
         msg.classList.remove("show"); void msg.offsetWidth; msg.classList.add("show");
         sayTimer = setTimeout(() => { msg.classList.remove("show"); if (msg.textContent === t) msg.textContent = ""; }, 3200);
       };
-      let all = [];
+      let all = [], stats = null;
       const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
       const iconCopy = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>';
       const iconCheck = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
       const isExpired = (k) => !k.is_lifetime && new Date(k.expires_at) <= new Date();
       const state = (k) => k.is_lifetime ? "lifetime" : isExpired(k) ? "expired" : "active";
       function counts() {
-        const c = { active: 0, expired: 0, lifetime: 0 };
-        all.forEach((k) => { c[state(k)]++; });
-        document.getElementById("s-all").textContent = all.length;
+        let c = stats;
+        if (!c) {
+          c = { total: all.length, active: 0, expired: 0, lifetime: 0 };
+          all.forEach((k) => { const st = state(k); c[st]++; });
+        }
+        document.getElementById("s-all").textContent = c.total;
         document.getElementById("s-active").textContent = c.active;
         document.getElementById("s-expired").textContent = c.expired;
         document.getElementById("s-lifetime").textContent = c.lifetime;
@@ -717,7 +720,7 @@ app.get("/admin", wrap(async (req, res) => {
         counts();
         const q = searchEl.value.trim().toUpperCase();
         const list = all.filter((k) => (filter === "all" || state(k) === filter) && (!q || k.key.toUpperCase().includes(q) || (k.owner || "").toUpperCase().includes(q)));
-        const total = all.length;
+        const total = stats ? stats.total : all.length;
         showing.innerHTML = total && list.length === total ? "Showing all " + total + " key" + (total === 1 ? "" : "s") : "Showing <b>" + list.length + "</b> of " + total + " key" + (total === 1 ? "" : "s");
         rows.innerHTML = list.map((k, i) => {
           const st = state(k);
@@ -743,7 +746,7 @@ app.get("/admin", wrap(async (req, res) => {
       }
       async function load(fresh) {
         const d = await api("/api/admin/keys");
-        all = d.keys; render(fresh);
+        all = d.keys; stats = d.counts || null; render(fresh);
       }
       function mark(btn, ok) {
         if (!btn) return;
@@ -768,7 +771,7 @@ app.get("/admin", wrap(async (req, res) => {
       async function renew(key, btn) {
         const input = rows.querySelector('input[data-h="' + key + '"]');
         const hours = Number(input && input.value);
-        if (!Number.isFinite(hours) || hours <= 0 || hours > 8760) return say("Enter a number of hours between 1 and 8760.", true);
+        if (!Number.isInteger(hours) || hours < 1 || hours > 8760) return say("Enter a whole number of hours between 1 and 8760.", true);
         if (btn) { btn.disabled = true; btn.textContent = "…"; }
         try {
           await api("/api/admin/keys/" + key + "/renew", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ hours }) });
@@ -813,8 +816,9 @@ app.get("/admin", wrap(async (req, res) => {
         const label = btn.textContent; btn.textContent = "Generating…";
         try {
           const d = await api("/api/admin/keys/lifetime", { method: "POST" });
-          say("Created " + d.key + " — copied to clipboard");
-          try { await navigator.clipboard.writeText(d.key); } catch (e) {}
+          let copied = false;
+          try { await navigator.clipboard.writeText(d.key); copied = true; } catch (e) {}
+          say("Created " + d.key + (copied ? " — copied to clipboard" : ""));
           await load(d.key);
         } catch (e) { say(e.message, true); }
         btn.textContent = label; btn.disabled = false;
@@ -842,8 +846,9 @@ app.get("/admin", wrap(async (req, res) => {
         try {
           const d = await api("/api/admin/keys/custom", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ amount, unit }) });
           gen.close();
-          say("Created " + d.key + " — copied to clipboard");
-          try { await navigator.clipboard.writeText(d.key); } catch (e) {}
+          let copied = false;
+          try { await navigator.clipboard.writeText(d.key); copied = true; } catch (e) {}
+          say("Created " + d.key + (copied ? " — copied to clipboard" : ""));
           await load(d.key);
         } catch (e) { genHint.classList.add("bad"); genHint.textContent = e.message; }
         genGo.textContent = label; genGo.disabled = false;
@@ -941,7 +946,9 @@ function requireAdminApi(req, res, next) { if (!isAdminReq(req)) return res.stat
 
 app.get("/api/admin/keys", requireAdminApi, wrap(async (req, res) => {
   const rows = await sql`select key, hours, created_at, expires_at, is_lifetime, owner from keys order by created_at desc limit 500`;
-  res.json({ keys: rows });
+  // Counts come from the whole table, not only the 500 keys shown in the list.
+  const [c] = await sql`select count(*)::int as total, count(*) filter (where is_lifetime)::int as lifetime, count(*) filter (where not is_lifetime and expires_at > now())::int as active, count(*) filter (where not is_lifetime and expires_at <= now())::int as expired from keys`;
+  res.json({ keys: rows, counts: c });
 }));
 
 app.get("/api/admin/users", requireAdminApi, wrap(async (req, res) => {
@@ -1021,7 +1028,7 @@ app.post("/api/admin/keys/:key/renew", requireAdminApi, wrap(async (req, res) =>
   const key = String(req.params.key || "").trim().toUpperCase();
   if (!KEY_RE.test(key)) return res.status(400).json({ error: "That isn’t a valid key format." });
   const hours = Number(req.body?.hours);
-  if (!Number.isFinite(hours) || hours <= 0 || hours > 8760) return res.status(400).json({ error: "Enter a number of hours between 1 and 8760." });
+  if (!Number.isInteger(hours) || hours < 1 || hours > 8760) return res.status(400).json({ error: "Enter a whole number of hours between 1 and 8760." });
   const r = await sql`update keys set expires_at = now() + make_interval(hours => ${hours}), hours = ${hours}, is_lifetime = false where key = ${key} returning key`;
   if (!r.length) return res.status(404).json({ error: "That key was not found." });
   res.json({ ok: true });

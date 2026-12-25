@@ -31,18 +31,17 @@ body{
     repeating-linear-gradient(90deg,rgba(47,92,170,.015) 0 2px,transparent 2px 6px),
     var(--bg);
 }
-body::before,body::after{content:"";position:fixed;z-index:0;border-radius:50%;filter:blur(90px);pointer-events:none;opacity:.45}
+body::before,body::after{content:"";position:fixed;z-index:0;border-radius:50%;filter:blur(90px);pointer-events:none;opacity:.45;will-change:transform}
 body::before{width:56vmax;height:56vmax;left:-20vmax;top:-24vmax;background:radial-gradient(circle,rgba(120,170,255,.4),transparent 62%);animation:drift1 18s ease-in-out infinite alternate}
 body::after{width:48vmax;height:48vmax;right:-18vmax;bottom:-20vmax;background:radial-gradient(circle,rgba(190,220,255,.55),transparent 62%);animation:drift2 22s ease-in-out infinite alternate}
 @keyframes drift1{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(8vmax,6vmax,0) scale(1.12)}}
 @keyframes drift2{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(-7vmax,-5vmax,0) scale(1.1)}}
 .wrap{width:min(600px,100%);position:relative;z-index:1}
-.wrap::before{content:"";position:absolute;z-index:-1;inset:-30% -40%;pointer-events:none;background:conic-gradient(from 0deg at 50% 50%,transparent 0deg,rgba(140,185,255,.3) 55deg,transparent 115deg,transparent 180deg,rgba(255,170,180,.22) 240deg,transparent 300deg);filter:blur(48px);animation:spin 26s linear infinite;opacity:.7}
+.wrap::before{content:"";position:absolute;z-index:-1;inset:-30% -40%;pointer-events:none;background:conic-gradient(from 0deg at 50% 50%,transparent 0deg,rgba(140,185,255,.3) 55deg,transparent 115deg,transparent 180deg,rgba(255,170,180,.22) 240deg,transparent 300deg);filter:blur(48px);animation:spin 26s linear infinite;opacity:.7;will-change:transform}
 @keyframes spin{to{transform:rotate(1turn)}}
 .card{
   position:relative;padding:30px;border-radius:24px;border:1px solid var(--line);overflow:hidden;
   background:linear-gradient(160deg,rgba(255,255,255,.94),rgba(240,247,255,.96));
-  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
   box-shadow:0 30px 80px rgba(30,60,120,.22),0 0 100px rgba(140,185,255,.25),inset 0 1px 0 rgba(255,255,255,.9);
   animation:rise .8s var(--ease-out) both;
 }
@@ -692,10 +691,10 @@ function renderDash(keys, flash) {
   clearInterval(dashTimer); dashTimer = null;
   const now = Date.now();
   const meta = keys.map((k) => {
-    const created = k.created_at ? new Date(k.created_at).getTime() : 0;
     const exp = k.expires_at ? new Date(k.expires_at).getTime() : null;
     const life = !!k.is_lifetime || exp === null;
-    const total = !life && created ? Math.max(1000, exp - created) : (Number(k.hours || 0) * 3600000 || 1);
+    // A renewed key gets a new full period, so the bar is based on its hours.
+    const total = life ? 1 : Math.max(1000, Number(k.hours || 0) * 3600000);
     return { key: String(k.key), exp, life, total };
   });
   const items = meta.map((k, i) => {
@@ -891,6 +890,11 @@ async function leaderboard(dir) {
   }
   if (seq !== viewSeq || location.hash !== "#leaderboard") return;
   renderLeaderboard(d);
+  // The leaderboard call can award the prize key. Check gifts again so the winner sees it now.
+  if (d.prize && currentUser && String(d.prize.username).toLowerCase() === currentUser.toLowerCase()) {
+    giftChecked = false;
+    maybeGift();
+  }
 }
 
 function renderLeaderboard(d) {
@@ -996,17 +1000,19 @@ async function route() {
   if (userLoaded) revalidate(seq);
 }
 addEventListener("hashchange", route);
-addEventListener("pageshow", (ev) => { if (ev.persisted) route(); });
+addEventListener("pageshow", (ev) => { if (ev.persisted) { giftChecked = false; route(); } });
 route();
 (function discordBtn() {
   const btn = document.getElementById("discordBtn");
   if (!btn) return;
   const link = "https://discord.gg/6ppGWGaRHx";
   const original = btn.innerHTML;
+  let resetTimer;
   btn.addEventListener("click", async () => {
     const ok = await copyKey(link);
     btn.textContent = ok ? "Copied invite link!" : "Copy failed";
-    setTimeout(() => { btn.innerHTML = original; }, 1800);
+    clearTimeout(resetTimer);
+    resetTimer = setTimeout(() => { btn.innerHTML = original; }, 1800);
   });
 })();
 (function snow() {
