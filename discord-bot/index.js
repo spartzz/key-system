@@ -158,4 +158,17 @@ client.on('interactionCreate', async (interaction) => {
   }
 });
 
-client.login(TOKEN);
+client.on('error', (err) => {
+  console.error('Client error:', err.message);
+});
+
+async function start() {
+  try {
+    await client.login(TOKEN);
+  } catch (err) {
+    console.error('Login failed:', err.message);
+    console.error('Check the internet connection and DISCORD_TOKEN. Trying again in 15 seconds.');
+    setTimeout(start, 15000);
+  }
+}
+start();
