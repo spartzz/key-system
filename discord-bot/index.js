@@ -52,7 +52,7 @@ function keyEmbed() {
     )
     .addFields({
       name: 'Keys',
-      value: 'Check when your key runs out with `/key`.\nGet a permanent key in #🛒 | purchase.',
+      value: 'Check when your key runs out with the Check Key button.\nGet a permanent key in #🛒 | purchase.',
     })
     .setFooter({ text: 'Having issues? Open a support ticket.' });
   return embed;
@@ -147,8 +147,10 @@ client.on('interactionCreate', async (interaction) => {
     console.error(err);
     const flags = MessageFlags.Ephemeral;
     try {
-      if (interaction.replied || interaction.deferred) {
+      if (interaction.replied) {
         await interaction.followUp({ content: 'Something went wrong.', flags });
+      } else if (interaction.deferred) {
+        await interaction.editReply('Something went wrong.');
       } else if (interaction.isRepliable()) {
         await interaction.reply({ content: 'Something went wrong.', flags });
       }

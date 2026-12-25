@@ -197,6 +197,7 @@ h1{font-size:clamp(27px,6.6vw,33px);font-weight:800;letter-spacing:-.03em;line-h
 .tabs[data-active="leaderboard"]::before{transform:translateX(calc(400% + 16px))}
 .tab{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:7px;height:38px;border-radius:9px;font-size:12.5px;font-weight:700;letter-spacing:.01em;color:var(--muted);text-decoration:none;transition:color .3s}
 .tab svg{width:14px;height:14px;opacity:.75;transition:opacity .3s,color .3s,transform .3s var(--ease)}
+.tab .ts{display:none}
 .tab:hover{color:var(--text)}
 .tab:hover svg{opacity:1}
 .tab.on{color:#17243b}
@@ -318,7 +319,7 @@ html.vt #view,html.vt #view *{animation:none!important}
 :focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:6px}
 @media (max-width:480px){
   .card{padding:22px 18px;border-radius:18px}.opt{padding:14px 16px;gap:14px}.hrs{gap:14px}.num b{font-size:26px}.panel{padding:14px}
-  .tab{font-size:10.5px;gap:4px}.tab svg{width:12px;height:12px}.plan{padding:15px 16px;gap:12px}.plan .pprice{font-size:24px}
+  .tab{font-size:10px;gap:0;letter-spacing:0}.tab svg{display:none}.tab .tl{display:none}.tab .ts{display:inline}.plan{padding:15px 16px;gap:12px}.plan .pprice{font-size:24px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 /* Discord server button */
@@ -342,11 +343,11 @@ html.vt #view,html.vt #view *{animation:none!important}
       </div>
     </header>
     <nav class="tabs" id="tabs" aria-label="Key system sections" hidden>
-      <a class="tab" href="#" data-tab="get"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M16 7l3 3M14 9l2 2"/></svg>Get a key</a>
-      <a class="tab" href="#keys" data-tab="keys"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>My keys</a>
-      <a class="tab" href="#pricing" data-tab="pricing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 12 22l-9-9V4h9l8.6 8.6a1.4 1.4 0 0 1 0 .8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg>Pricing</a>
-      <a class="tab" href="#feedback" data-tab="feedback"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Feedback</a>
-      <a class="tab" href="#leaderboard" data-tab="leaderboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M6 4h12v5a6 6 0 0 1-12 0V4zM9 18h6M12 15v3"/></svg>Leaderboards</a>
+      <a class="tab" href="#" data-tab="get"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M16 7l3 3M14 9l2 2"/></svg><span class="tl">Get a key</span><span class="ts">Get</span></a>
+      <a class="tab" href="#keys" data-tab="keys"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="tl">My keys</span><span class="ts">Keys</span></a>
+      <a class="tab" href="#pricing" data-tab="pricing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 12 22l-9-9V4h9l8.6 8.6a1.4 1.4 0 0 1 0 .8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg><span class="tl">Pricing</span><span class="ts">Pricing</span></a>
+      <a class="tab" href="#feedback" data-tab="feedback"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="tl">Feedback</span><span class="ts">Feedback</span></a>
+      <a class="tab" href="#leaderboard" data-tab="leaderboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M6 4h12v5a6 6 0 0 1-12 0V4zM9 18h6M12 15v3"/></svg><span class="tl">Leaderboards</span><span class="ts">Ranks</span></a>
     </nav>
     <div id="view"></div>
   </main>
@@ -494,7 +495,7 @@ function userGate(flash, err) {
     if (!USER_RE.test(name)) { um.textContent = "Use 2 to 20 letters, numbers, or underscores."; um.classList.add("bad"); return; }
     const btn = form.querySelector("button");
     btn.disabled = true; um.textContent = ""; um.classList.remove("bad"); btn.textContent = "Saving…";
-    try { const d = await api("/api/me", { user: name }); currentUser = d.user; route(); }
+    try { const d = await api("/api/me", { user: name }); currentUser = d.user; giftChecked = false; route(); }
     catch (e) { um.textContent = e.message; um.classList.add("bad"); btn.disabled = false; btn.textContent = "Continue"; }
   };
 }

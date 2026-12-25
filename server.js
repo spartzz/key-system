@@ -286,9 +286,15 @@ app.post("/api/feedback", limit("feedback", 10), wrap(async (req, res) => {
 app.get("/api/gift", limit("giftcheck", 120), wrap(async (req, res) => {
   const user = usernameOf(req), cid = client(req, res);
   if (!user || !(await userOwned(cid, user))) return res.json({ gift: null });
-  // Only show gifts whose key still exists and has not expired.
-  const [g] = await sql`select g.id, g.key, g.created_at, k.hours, k.expires_at, k.is_lifetime from gifts g join keys k on k.key = g.key where lower(g.username) = lower(${user}) and g.seen_at is null and (k.is_lifetime or k.expires_at > now()) order by g.created_at desc limit 1`;
-  res.json({ gift: g || null });
+  // Only show gifts whose key still exists. An unseen timed gift starts its time when the user first sees it,
+  // so a gift cannot expire before the user opens the website.
+  const [g] = await sql`select g.id, g.key, g.created_at, k.hours, k.expires_at, k.is_lifetime from gifts g join keys k on k.key = g.key where lower(g.username) = lower(${user}) and g.seen_at is null order by g.created_at desc limit 1`;
+  if (!g) return res.json({ gift: null });
+  if (!g.is_lifetime && (!g.expires_at || new Date(g.expires_at) <= new Date())) {
+    const [k] = await sql`update keys set expires_at = now() + make_interval(hours => ${g.hours}) where key = ${g.key} returning expires_at`;
+    if (k) g.expires_at = k.expires_at;
+  }
+  res.json({ gift: g });
 }));
 
 app.post("/api/gift/:id/seen", limit("giftseen", 120), wrap(async (req, res) => {
