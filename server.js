@@ -349,7 +349,8 @@ app.get("/api/leaderboard", limit("leaderboard", 60), wrap(async (req, res) => {
 }));
 
 // For your script: GET /api/validate?key=CKBY-ABC-123
-app.get("/api/validate", limit("validate", 60), wrap(async (req, res) => {
+// The Discord bot checks keys from one server IP, so this limit is higher than the other routes.
+app.get("/api/validate", limit("validate", 1000), wrap(async (req, res) => {
   res.set("Access-Control-Allow-Origin", "*");
   const key = String(req.query.key || "").trim().toUpperCase();
   const [k] = KEY_RE.test(key) ? await sql`select hours, expires_at, is_lifetime from keys where key = ${key} and (expires_at is null or expires_at > now())` : [];
@@ -880,9 +881,10 @@ app.get("/admin", wrap(async (req, res) => {
         catch (e) { say(e.message, true); b.disabled = false; }
       });
       const uList = document.getElementById("ulist"), uShowing = document.getElementById("ushowing");
-      let users = [];
+      let users = [], usersTotal = 0;
       function renderUsers() {
-        uShowing.textContent = users.length ? users.length + " user" + (users.length === 1 ? "" : "s") : "";
+        const n = usersTotal || users.length;
+        uShowing.textContent = n ? n + " user" + (n === 1 ? "" : "s") : "";
         uList.innerHTML = users.length ? '<div class="ugrid">' + users.map((u, i) =>
           '<article class="ucard" style="animation-delay:' + Math.min(i * 22, 330) + 'ms">' +
           '<div class="umeta"><span class="owner"><i>' + esc(String(u.username || "?").charAt(0)) + '</i>' + esc(u.username) + '</span><time>' + new Date(u.created_at).toLocaleDateString() + '</time></div>' +
@@ -892,7 +894,7 @@ app.get("/admin", wrap(async (req, res) => {
       }
       async function loadUsers() {
         const d = await api("/api/admin/users");
-        users = d.users || [];
+        users = d.users || []; usersTotal = d.total || users.length;
         renderUsers();
       }
       const gift = document.getElementById("gift"), giftForm = document.getElementById("giftForm");
@@ -953,7 +955,8 @@ app.get("/api/admin/keys", requireAdminApi, wrap(async (req, res) => {
 
 app.get("/api/admin/users", requireAdminApi, wrap(async (req, res) => {
   const rows = await sql`select u.username, u.created_at, (select count(*)::int from keys k where lower(k.owner) = lower(u.username)) as key_count from users u order by u.created_at desc limit 500`;
-  res.json({ users: rows });
+  const [c] = await sql`select count(*)::int as total from users`;
+  res.json({ users: rows, total: c.total });
 }));
 
 // Give a user a key for any length of time. The key also shows in their My keys tab.
