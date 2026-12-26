@@ -1047,6 +1047,11 @@ app.delete("/api/admin/keys/:key", requireAdminApi, wrap(async (req, res) => {
 
 app.get("/healthz", (req, res) => res.send("ok"));
 app.use(express.static(path.join(path.dirname(fileURLToPath(import.meta.url)), "public")));
-app.use((err, req, res, next) => { console.error(err); res.status(500).json({ error: "Something went wrong." }); });
+app.use((err, req, res, next) => {
+  if (err && err.type === "entity.too.large") return res.status(413).json({ error: "That is too large." });
+  if (err && err.type === "entity.parse.failed") return res.status(400).json({ error: "Bad request." });
+  console.error(err);
+  res.status(500).json({ error: "Something went wrong." });
+});
 
 app.listen(Number(env.PORT) || 3000, "0.0.0.0", () => console.log("Key system running"));

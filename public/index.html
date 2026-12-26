@@ -50,7 +50,7 @@ body::after{width:48vmax;height:48vmax;right:-18vmax;bottom:-20vmax;background:r
 .card:hover::after{opacity:1}
 @keyframes borderSlide{to{background-position:-200% 0}}
 @keyframes rise{from{opacity:0;transform:translateY(18px) scale(.98)}to{opacity:1;transform:none}}
-@keyframes viewIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes viewIn{from{opacity:0;transform:translate3d(0,10px,0)}to{opacity:1;transform:none}}
 @keyframes cardIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @keyframes pop{0%{opacity:0;transform:scale(.8)}60%{transform:scale(1.06)}100%{opacity:1;transform:scale(1)}}
 @keyframes shimmer{to{transform:translateX(100%)}}
@@ -63,7 +63,7 @@ header{display:flex;align-items:center;gap:14px;padding-bottom:22px;border-botto
 .game::before{content:"";width:6px;height:6px;border-radius:50%;background:#6ee7b7;box-shadow:0 0 8px #6ee7b7;animation:blink 2.4s ease-in-out infinite}
 @keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
 
-#view{padding-top:30px;animation:viewIn .5s var(--ease) both}
+#view{padding-top:30px;animation:viewIn .36s var(--ease-out) both}
 h1{font-size:clamp(27px,6.6vw,33px);font-weight:800;letter-spacing:-.03em;line-height:1.08;background:linear-gradient(100deg,#17243b 0%,#2b4a7a 35%,#d7263d 55%,#17243b 80%);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 7s linear infinite}
 @keyframes shine{to{background-position:-200% 0}}
 .sub{font-size:13.5px;line-height:1.5;color:var(--muted);margin-top:10px}
@@ -193,11 +193,12 @@ h1{font-size:clamp(27px,6.6vw,33px);font-weight:800;letter-spacing:-.03em;line-h
 .tabs[data-active="pricing"]::before{transform:translateX(calc(200% + 8px))}
 .tabs[data-active="feedback"]::before{transform:translateX(calc(300% + 12px))}
 .tabs[data-active="leaderboard"]::before{transform:translateX(calc(400% + 16px))}
-.tab{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:7px;height:38px;border-radius:9px;font-size:12.5px;font-weight:700;letter-spacing:.01em;color:var(--muted);text-decoration:none;transition:color .3s}
+.tab{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:7px;height:38px;border-radius:9px;font-size:12.5px;font-weight:700;letter-spacing:.01em;color:var(--muted);text-decoration:none;transition:color .25s,transform .2s var(--ease)}
 .tab svg{width:14px;height:14px;opacity:.75;transition:opacity .3s,color .3s,transform .3s var(--ease)}
 .tab .ts{display:none}
 .tab:hover{color:var(--text)}
 .tab:hover svg{opacity:1}
+.tab:active{transform:scale(.96)}
 .tab.on{color:#17243b}
 .tab.on svg{opacity:1;color:var(--acc-text);transform:scale(1.08)}
 .tabs:not([hidden]) + #view{padding-top:20px}
@@ -275,6 +276,10 @@ h1{font-size:clamp(27px,6.6vw,33px);font-weight:800;letter-spacing:-.03em;line-h
 /* Gift popup from the owner */
 .giftwrap{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(23,36,59,.42);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);animation:viewIn .35s var(--ease-out) both}
 .giftwrap[hidden]{display:none}
+.giftwrap.out{animation:giftOut .19s ease-in forwards;pointer-events:none}
+.giftwrap.out .giftbox{animation:giftBoxOut .19s ease-in forwards}
+@keyframes giftOut{to{opacity:0}}
+@keyframes giftBoxOut{to{opacity:0;transform:scale(.96) translateY(6px)}}
 .giftbox{position:relative;width:min(430px,100%);padding:28px 24px;border-radius:22px;border:1px solid var(--line);text-align:center;background:linear-gradient(160deg,#fff,#eef5ff);box-shadow:0 30px 90px rgba(30,60,120,.34),0 0 90px rgba(140,185,255,.3),inset 0 2px 0 #fff;animation:rise .5s var(--ease-out) both;overflow:hidden}
 .giftbox::before{content:"";position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--acc),#2e9e5b,var(--acc),transparent);background-size:200% 100%;animation:borderSlide 5s linear infinite}
 .giftbox .gi{font-size:46px;line-height:1;animation:xmasBob 3s ease-in-out infinite}
@@ -297,10 +302,10 @@ h1{font-size:clamp(27px,6.6vw,33px);font-weight:800;letter-spacing:-.03em;line-h
 .xmas .g{color:#1f8a4c}
 @keyframes xmasBob{0%,100%{transform:translateY(0) rotate(-.6deg)}50%{transform:translateY(-5px) rotate(.6deg)}}
 @keyframes snowFall{0%{transform:translate3d(0,-10vh,0) rotate(0deg);opacity:0}8%{opacity:.9}100%{transform:translate3d(var(--sx,0px),110vh,0) rotate(var(--sr,360deg));opacity:.9}}
-#view.in-left{animation:viewInL .3s var(--ease-out) both}
-#view.in-right{animation:viewInR .3s var(--ease-out) both}
-@keyframes viewInL{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
-@keyframes viewInR{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+#view.in-left{animation:viewInL .34s var(--ease-out) both}
+#view.in-right{animation:viewInR .34s var(--ease-out) both}
+@keyframes viewInL{from{opacity:0;transform:translate3d(26px,0,0)}to{opacity:1;transform:none}}
+@keyframes viewInR{from{opacity:0;transform:translate3d(-26px,0,0)}to{opacity:1;transform:none}}
 :focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:6px}
 @media (max-width:480px){
   .card{padding:22px 18px;border-radius:18px}.opt{padding:14px 16px;gap:14px}.hrs{gap:14px}.num b{font-size:26px}.panel{padding:14px}
@@ -419,7 +424,7 @@ card.addEventListener("pointermove", (e) => {
 });
 function replay(dir) {
   view.className = dir === "left" ? "in-left" : dir === "right" ? "in-right" : "";
-  if (reduced || !dir) return;
+  if (reduced) return;
   view.style.animation = "none";
   void view.offsetWidth;
   view.style.animation = "";
@@ -450,17 +455,26 @@ async function api(path, body) {
   return d;
 }
 
-// Prefetch tab data on hover or focus. A prefetched promise is used once, then removed.
+// Prefetch tab data on hover, focus, or press. A prefetched result is used once, then removed.
+// Prefetches older than PF_TTL are thrown away so data never goes stale.
 const pf = new Map();
+const PF_TTL = 15000;
 function prefetch(path) {
-  if (pf.has(path)) return;
-  const p = api(path);
-  p.catch(() => { if (pf.get(path) === p) pf.delete(path); });
-  pf.set(path, p);
+  const old = pf.get(path);
+  if (old && Date.now() - old.at < PF_TTL) return;
+  const rec = { at: Date.now(), done: false, data: null };
+  rec.p = api(path).then((d) => { rec.done = true; rec.data = d; return d; });
+  rec.p.catch(() => { if (pf.get(path) === rec) pf.delete(path); });
+  pf.set(path, rec);
+}
+function peekApi(path) {
+  const rec = pf.get(path);
+  if (rec && rec.done) { pf.delete(path); return rec.data; }
+  return null;
 }
 function takeApi(path) {
-  const p = pf.get(path);
-  if (p) { pf.delete(path); return p; }
+  const rec = pf.get(path);
+  if (rec) { pf.delete(path); return rec.p; }
   return api(path);
 }
 function prefetchFrom(ev) {
@@ -475,6 +489,11 @@ function prefetchFrom(ev) {
 }
 document.addEventListener("pointerover", prefetchFrom);
 document.addEventListener("focusin", prefetchFrom);
+document.addEventListener("pointerdown", prefetchFrom);
+tabsEl.addEventListener("click", (ev) => {
+  const a = ev.target.closest && ev.target.closest("a.tab");
+  if (a && a.dataset.tab === curTab) { ev.preventDefault(); if (window.scrollY > 0) window.scrollTo(0, 0); }
+});
 
 function userGate(flash, err) {
   setTab(null);
@@ -574,7 +593,7 @@ function showKey(msg, key, expiresAt) {
   burst(c);
 }
 
-const goHome = () => { if (location.hash) location.replace(location.pathname + location.search); };
+const goHome = () => { if (!location.hash) return; history.replaceState(null, "", location.pathname + location.search); route(); };
 
 function renderProgressLoading() {
   view.innerHTML = `
@@ -592,6 +611,8 @@ function renderProgressError(msg) {
 
 async function progress(h, flash, dir) {
   const t = tier(h);
+  const pre = peekApi("/api/state?tier=" + h);
+  if (pre) { video = pre.video || video; pre.flash = flash; swap(() => renderProgress(t, pre), dir); return; }
   swap(() => renderProgressLoading(), dir);
   const seq = viewSeq;
   let s;
@@ -599,12 +620,14 @@ async function progress(h, flash, dir) {
   catch (e) {
     if (seq !== viewSeq || location.hash !== "#key-" + h) return;
     renderProgressError(e.message);
+    replay("");
     return;
   }
   if (seq !== viewSeq || location.hash !== "#key-" + h) return;
   video = s.video || video;
   s.flash = flash;
   renderProgress(t, s);
+  replay("");
 }
 
 function renderProgress(t, s) {
@@ -664,6 +687,8 @@ function renderProgress(t, s) {
 }
 
 async function dashboard(flash, dir) {
+  const pre = peekApi("/api/my-keys");
+  if (pre) { swap(() => renderDash(pre.keys || [], flash), dir); return; }
   swap(() => {
     view.innerHTML = `
       <div class="eyebrow">Dashboard</div>
@@ -681,10 +706,12 @@ async function dashboard(flash, dir) {
       <div class="kerror">${esc(e.message)}</div>
       <button class="start" type="button" id="dretry" style="margin-top:16px">Try again</button>`;
     document.getElementById("dretry").onclick = () => dashboard(flash, "");
+    replay("");
     return;
   }
   if (seq !== viewSeq || location.hash !== "#keys") return;
   renderDash(d.keys || [], flash);
+  replay("");
 }
 
 function renderDash(keys, flash) {
@@ -787,6 +814,7 @@ function startMoney() {
   if (reduced) return;
   const bills = ["💵", "💰", "💸", "🪙"];
   const spawn = () => {
+    if (!box.isConnected) return;
     const dur = 3.2 + Math.random() * 2.6;
     const s = document.createElement("span");
     s.className = "coin";
@@ -868,7 +896,16 @@ function feedback() {
   };
 }
 
+function checkPrizeGift(d) {
+  // The leaderboard call can award the prize key. Check gifts again so the winner sees it now.
+  if (d.prize && currentUser && String(d.prize.username).toLowerCase() === currentUser.toLowerCase()) {
+    giftChecked = false;
+    maybeGift();
+  }
+}
 async function leaderboard(dir) {
+  const pre = peekApi("/api/leaderboard");
+  if (pre) { swap(() => renderLeaderboard(pre), dir); checkPrizeGift(pre); return; }
   swap(() => {
     view.innerHTML = `
       <div class="eyebrow">Leaderboards</div>
@@ -886,15 +923,13 @@ async function leaderboard(dir) {
       <div class="kerror">${esc(e.message)}</div>
       <button class="start" type="button" id="lretry" style="margin-top:16px">Try again</button>`;
     document.getElementById("lretry").onclick = () => leaderboard("");
+    replay("");
     return;
   }
   if (seq !== viewSeq || location.hash !== "#leaderboard") return;
   renderLeaderboard(d);
-  // The leaderboard call can award the prize key. Check gifts again so the winner sees it now.
-  if (d.prize && currentUser && String(d.prize.username).toLowerCase() === currentUser.toLowerCase()) {
-    giftChecked = false;
-    maybeGift();
-  }
+  replay("");
+  checkPrizeGift(d);
 }
 
 function renderLeaderboard(d) {
@@ -934,6 +969,8 @@ function showGift(g) {
     const ms = new Date(g.expires_at).getTime() - Date.now();
     exp.textContent = ms > 0 ? "Expires in " + leftText(ms) + "." : "This key has expired.";
   }
+  clearTimeout(wrap._t);
+  wrap.classList.remove("out");
   wrap.hidden = false;
   const seen = () => { api("/api/gift/" + g.id + "/seen", {}).catch(() => {}); };
   copy.onclick = async () => {
@@ -942,7 +979,13 @@ function showGift(g) {
     copy.innerHTML = (ok ? icon.check : icon.copy) + (ok ? "Copied!" : "Copy key");
     if (ok) seen();
   };
-  document.getElementById("giftclose").onclick = () => { wrap.hidden = true; seen(); };
+  const close = () => {
+    if (wrap.hidden || wrap.classList.contains("out")) return;
+    wrap.classList.add("out");
+    seen();
+    wrap._t = setTimeout(() => { wrap.classList.remove("out"); wrap.hidden = true; }, reduced ? 0 : 190);
+  };
+  document.getElementById("giftclose").onclick = close;
 }
 
 async function maybeGift() {
@@ -1000,7 +1043,7 @@ async function route() {
   if (userLoaded) revalidate(seq);
 }
 addEventListener("hashchange", route);
-addEventListener("pageshow", (ev) => { if (ev.persisted) { giftChecked = false; route(); } });
+addEventListener("pageshow", (ev) => { if (ev.persisted) { giftChecked = false; pf.clear(); route(); } });
 route();
 (function discordBtn() {
   const btn = document.getElementById("discordBtn");
