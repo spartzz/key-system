@@ -290,7 +290,8 @@ app.get("/api/gift", limit("giftcheck", 120), wrap(async (req, res) => {
   // so a gift cannot expire before the user opens the website.
   const [g] = await sql`select g.id, g.key, g.created_at, k.hours, k.expires_at, k.is_lifetime from gifts g join keys k on k.key = g.key where lower(g.username) = lower(${user}) and g.seen_at is null order by g.created_at desc limit 1`;
   if (!g) return res.json({ gift: null });
-  if (!g.is_lifetime && (!g.expires_at || new Date(g.expires_at) <= new Date())) {
+  if (!g.is_lifetime && g.hours > 0) {
+    // Give the full time when the user first opens the gift, not from when the admin sent it.
     const [k] = await sql`update keys set expires_at = now() + make_interval(hours => ${g.hours}) where key = ${g.key} returning expires_at`;
     if (k) g.expires_at = k.expires_at;
   }
@@ -850,7 +851,7 @@ app.get("/admin", wrap(async (req, res) => {
           let copied = false;
           try { await navigator.clipboard.writeText(d.key); copied = true; } catch (e) {}
           say("Created " + d.key + (copied ? " — copied to clipboard" : ""));
-          await load(d.key);
+          try { await load(d.key); } catch (e) { say(e.message, true); }
         } catch (e) { genHint.classList.add("bad"); genHint.textContent = e.message; }
         genGo.textContent = label; genGo.disabled = false;
       };

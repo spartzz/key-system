@@ -469,12 +469,12 @@ function prefetch(path) {
 }
 function peekApi(path) {
   const rec = pf.get(path);
-  if (rec && rec.done) { pf.delete(path); return rec.data; }
+  if (rec && rec.done) { pf.delete(path); return Date.now() - rec.at < PF_TTL ? rec.data : null; }
   return null;
 }
 function takeApi(path) {
   const rec = pf.get(path);
-  if (rec) { pf.delete(path); return rec.p; }
+  if (rec) { pf.delete(path); if (!rec.done || Date.now() - rec.at < PF_TTL) return rec.p; }
   return api(path);
 }
 function prefetchFrom(ev) {
