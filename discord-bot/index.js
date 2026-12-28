@@ -16,6 +16,7 @@ import {
   MessageFlags,
 } from 'discord.js';
 import { fileURLToPath } from 'node:url';
+import { readFile } from 'node:fs/promises';
 
 const TOKEN = process.env.DISCORD_TOKEN;
 const CLIENT_ID = process.env.CLIENT_ID;
@@ -29,6 +30,8 @@ if (!TOKEN || !CLIENT_ID || !GUILD_ID || !KEY_URL) {
 
 const KEY_RE = /^CKBY-[A-Z0-9]{3}-[A-Z0-9]{3}$/;
 const PIKACHU_PATH = fileURLToPath(new URL('./pikachu.png', import.meta.url));
+const SCRIPT_PATH = fileURLToPath(new URL('./script.txt', import.meta.url));
+const MAX_CODE = 1800;
 
 const client = new Client({ intents: [GatewayIntentBits.Guilds] });
 
@@ -67,7 +70,11 @@ function keyRow() {
     new ButtonBuilder()
       .setCustomId('check_key')
       .setLabel('🔍 Check Key')
-      .setStyle(ButtonStyle.Secondary)
+      .setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder()
+      .setCustomId('get_script')
+      .setLabel('📜 Get Script')
+      .setStyle(ButtonStyle.Success)
   );
 }
 
@@ -126,6 +133,32 @@ client.on('interactionCreate', async (interaction) => {
         embeds: [keyEmbed()],
         components: [keyRow()],
         files: [keyFile()],
+      });
+      return;
+    }
+
+    if (interaction.isButton() && interaction.customId === 'get_script') {
+      let text = '';
+      try { text = (await readFile(SCRIPT_PATH, 'utf8')).trim(); } catch {}
+      if (!text) {
+        await interaction.reply({ content: 'The script is not set up yet. Ask the owner to add it.', flags: MessageFlags.Ephemeral });
+        return;
+      }
+      const safe = text.replace(/```/g, '`\u200b``');
+      if (safe.length <= MAX_CODE) {
+        await interaction.reply({
+          content:
+            'Copy the script below.\n' +
+            'On PC: click Copy on the code block. On mobile: tap and hold the code block, then tap Copy.\n' +
+            '```lua\n' + safe + '\n```',
+          flags: MessageFlags.Ephemeral,
+        });
+        return;
+      }
+      await interaction.reply({
+        content: 'The script is long, so it is in the file below. Open the file and copy all the text.',
+        files: [new AttachmentBuilder(Buffer.from(text, 'utf8'), { name: 'script.lua' })],
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }
