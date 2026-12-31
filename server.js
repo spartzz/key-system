@@ -390,14 +390,14 @@ function adminPage(body) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cokeboys admin</title>
 <link rel="icon" type="image/png" href="/favicon.png">
-<meta name="theme-color" content="#eaf3ff">
+<meta name="theme-color" content="#0a0520">
 <style>
 *{box-sizing:border-box}
-:root{color-scheme:light;--bg:#eaf3ff;--line:rgba(47,92,170,.14);--line-hi:rgba(47,92,170,.32);--acc:#d7263d;--acc-text:#c8203a;--text:#17243b;--muted:#5b6b84;--dim:#7c8ca6;--ease-out:cubic-bezier(.16,1,.3,1)}
-body{margin:0;min-height:100vh;position:relative;overflow-x:hidden;background:radial-gradient(60% 46% at 50% 0%,rgba(255,255,255,.9),transparent 70%),radial-gradient(36% 36% at 100% 100%,rgba(160,200,255,.35),transparent 70%),repeating-linear-gradient(90deg,rgba(47,92,170,.015) 0 2px,transparent 2px 6px),var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+:root{color-scheme:dark;--bg:#0a0520;--line:rgba(170,130,255,.22);--line-hi:rgba(200,160,255,.5);--acc:#c084fc;--acc-text:#e9b8ff;--text:#f2ebff;--muted:#b8a6e6;--dim:#8b79bd;--ease-out:cubic-bezier(.16,1,.3,1)}
+body{margin:0;min-height:100vh;position:relative;overflow-x:hidden;background:radial-gradient(60% 46% at 50% 0%,rgba(168,85,247,.38),transparent 70%),radial-gradient(40% 34% at 85% 20%,rgba(232,121,249,.25),transparent 70%),radial-gradient(45% 40% at 10% 90%,rgba(99,102,241,.35),transparent 70%),#0a0520;background-attachment:fixed;color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
 body::before,body::after{content:"";position:fixed;z-index:0;border-radius:50%;filter:blur(100px);pointer-events:none;opacity:.45}
-body::before{width:52vmax;height:52vmax;left:-18vmax;top:-22vmax;background:radial-gradient(circle,rgba(120,170,255,.4),transparent 62%);animation:drift1 18s ease-in-out infinite alternate}
-body::after{width:44vmax;height:44vmax;right:-16vmax;bottom:-18vmax;background:radial-gradient(circle,rgba(190,220,255,.55),transparent 62%);animation:drift2 22s ease-in-out infinite alternate}
+body::before{width:52vmax;height:52vmax;left:-18vmax;top:-22vmax;background:radial-gradient(circle,rgba(168,85,247,.55),transparent 62%);animation:drift1 18s ease-in-out infinite alternate;opacity:.6}
+body::after{width:44vmax;height:44vmax;right:-16vmax;bottom:-18vmax;background:radial-gradient(circle,rgba(236,72,153,.5),transparent 62%);animation:drift2 22s ease-in-out infinite alternate;opacity:.6}
 @keyframes drift1{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(7vmax,5vmax,0) scale(1.12)}}
 @keyframes drift2{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(-6vmax,-4vmax,0) scale(1.1)}}
 .snow{position:fixed;inset:0;z-index:3;pointer-events:none;overflow:hidden}
@@ -523,22 +523,108 @@ dialog.gen .sub{margin-bottom:0}
   .showing{margin-left:0}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
-</style></head><body><div class="snow" id="snow" aria-hidden="true"></div><div class="wrap"><div class="xmas" aria-hidden="true">Merry <span class="g">Christmas</span></div>${body}</div><script>
+/* Galaxy purple theme + New Year 2027 */
+.card{background:linear-gradient(160deg,rgba(34,17,74,.94),rgba(18,9,44,.96));border-color:rgba(170,130,255,.25);box-shadow:0 30px 80px rgba(5,0,25,.65),0 0 100px rgba(147,51,234,.35),inset 0 1px 0 rgba(255,255,255,.08)}
+.card::before{background:linear-gradient(90deg,transparent,#c084fc,#22d3ee,#f0abfc,#c084fc,transparent)}
+h1,.fbh{background:linear-gradient(100deg,#f5edff 0%,#c084fc 35%,#f0abfc 55%,#f5edff 80%);background-size:200% auto}
+input,textarea{background:rgba(12,6,32,.75);border-color:rgba(170,130,255,.3);color:#f2ebff;box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+input:hover,textarea:hover{border-color:rgba(200,160,255,.55)}
+input:focus,textarea:focus{border-color:#c084fc;box-shadow:0 0 0 3px rgba(192,132,252,.25),0 0 24px rgba(192,132,252,.25)}
+button{background:linear-gradient(180deg,#c084fc,#7e22ce);box-shadow:0 8px 24px rgba(147,51,234,.45),inset 0 2px 0 rgba(255,255,255,.28)}
+button:hover{box-shadow:0 12px 30px rgba(147,51,234,.6),inset 0 2px 0 rgba(255,255,255,.32)}
+.ghost{background:rgba(38,20,86,.8);color:#d7c9ff;border-color:rgba(200,160,255,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.ghost:hover{background:rgba(56,30,120,.9);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
+a{color:#c4b5fd}
+.err,.msg.bad,.hint.bad{color:#fca5a5}
+.stat{background:rgba(38,20,86,.55);border-color:rgba(170,130,255,.2);color:var(--text);box-shadow:0 6px 16px rgba(5,0,25,.25),inset 0 1px 0 rgba(255,255,255,.06)}
+.stat:hover{box-shadow:0 12px 30px rgba(5,0,25,.4),inset 0 1px 0 rgba(255,255,255,.08)}
+.stat b{color:#f0abfc}
+.stat.on{background:linear-gradient(180deg,rgba(76,26,120,.9),rgba(44,16,84,.95));border-color:rgba(232,121,249,.5)}
+.stat.on b{color:#f5d0fe}
+.tw{background:rgba(20,10,50,.72);border-color:rgba(170,130,255,.22);box-shadow:0 20px 50px rgba(5,0,25,.4),inset 0 1px 0 rgba(255,255,255,.06)}
+th,td{border-bottom-color:rgba(170,130,255,.12)}
+thead th{background:#241458;color:#cbb8f5}
+tbody tr:hover{background:rgba(192,132,252,.08)}
+td.key{color:#f2ebff}
+.copy:hover{background:rgba(192,132,252,.12);border-color:rgba(192,132,252,.35)}
+.owner i{background:linear-gradient(140deg,#e879f9,#7e22ce);box-shadow:0 4px 10px rgba(147,51,234,.45)}
+.pill-active{background:rgba(52,211,153,.16);color:#6ee7b7;box-shadow:inset 0 0 0 1px rgba(52,211,153,.35)}
+.pill-expired{background:rgba(248,113,113,.16);color:#fca5a5;box-shadow:inset 0 0 0 1px rgba(248,113,113,.35)}
+.pill-life{background:rgba(192,132,252,.16);color:#e9b8ff;box-shadow:inset 0 0 0 1px rgba(192,132,252,.4)}
+.danger{background:linear-gradient(180deg,rgba(248,113,113,.2),rgba(248,113,113,.1));color:#fca5a5;border-color:rgba(248,113,113,.4);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.danger:hover{box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 8px 18px rgba(248,113,113,.2)}
+.fbcard,.ucard{background:rgba(38,20,86,.55);border-color:rgba(170,130,255,.2);box-shadow:0 6px 16px rgba(5,0,25,.25),inset 0 1px 0 rgba(255,255,255,.06)}
+.fbempty{color:var(--muted);border-color:rgba(200,160,255,.4)}
+dialog.gen{background:linear-gradient(160deg,rgba(34,17,74,.98),rgba(18,9,44,.99));border-color:rgba(200,160,255,.3);color:var(--text);box-shadow:0 30px 90px rgba(0,0,0,.6),0 0 80px rgba(147,51,234,.45)}
+dialog.gen::backdrop{background:rgba(6,2,20,.65)}
+.genrow select{background:rgba(12,6,32,.75);border-color:rgba(170,130,255,.3);color:#f2ebff}
+.genrow select:hover{border-color:rgba(200,160,255,.55)}
+.genrow select:focus{border-color:#c084fc;box-shadow:0 0 0 3px rgba(192,132,252,.25),0 0 24px rgba(192,132,252,.25)}
+tr.fresh td{background:rgba(192,132,252,.14)}
+tr.fresh td:first-child{box-shadow:inset 3px 0 0 #c084fc}
+.tw::-webkit-scrollbar-thumb{background:rgba(170,130,255,.35);background-clip:content-box}
+.tw::-webkit-scrollbar-thumb:hover{background:rgba(200,160,255,.55);background-clip:content-box}
+/* New Year 2027 fireworks + big text */
+.fireworks{position:fixed;inset:0;z-index:2;width:100%;height:100%;pointer-events:none}
+.ny{position:relative;z-index:4;text-align:center;margin:0 0 22px;font-weight:900;font-size:clamp(30px,5vw,52px);line-height:1.04;letter-spacing:-.02em;background:linear-gradient(100deg,#ffffff 0%,#e9d5ff 25%,#f0abfc 50%,#c084fc 75%,#ffffff 100%);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px rgba(192,132,252,.75));animation:nyShine 5s linear infinite,nyBob 4.5s ease-in-out infinite;user-select:none;-webkit-user-select:none}
+.ny .g{background:linear-gradient(90deg,#f0abfc,#a5b4fc,#f0abfc);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:nyShine 3s linear infinite}
+.ny b{font-weight:900;background:linear-gradient(90deg,#fde68a,#fbbf24,#fde68a);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:nyShine 3.5s linear infinite}
+@keyframes nyShine{to{background-position:-200% 0}}
+@keyframes nyBob{0%,100%{transform:translateY(0) rotate(-.5deg)}50%{transform:translateY(-5px) rotate(.5deg)}}
+</style></head><body><canvas class="fireworks" id="fw" aria-hidden="true"></canvas><div class="wrap"><div class="ny" aria-hidden="true">Happy <span class="g">New Year</span> <b>2027</b></div>${body}</div><script>
 (function () {
-  var box = document.getElementById("snow");
-  if (!box || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  for (var i = 0; i < 30; i++) {
-    var f = document.createElement("i");
-    var size = 2 + Math.random() * 4;
-    f.style.width = f.style.height = size.toFixed(1) + "px";
-    f.style.left = (Math.random() * 100).toFixed(2) + "%";
-    f.style.opacity = (0.35 + Math.random() * 0.55).toFixed(2);
-    f.style.animationDuration = (7 + Math.random() * 11).toFixed(1) + "s";
-    f.style.animationDelay = (-Math.random() * 18).toFixed(1) + "s";
-    f.style.setProperty("--sx", (Math.random() * 120 - 60).toFixed(0) + "px");
-    f.style.setProperty("--sr", (Math.random() * 540 - 270).toFixed(0) + "deg");
-    box.appendChild(f);
+  var cv = document.getElementById("fw");
+  if (!cv || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var ctx = cv.getContext("2d");
+  var w = 0, h = 0, parts = [], rockets = [], days = [270, 290, 310, 195, 45, 330];
+  function size() {
+    var d = Math.min(2, window.devicePixelRatio || 1);
+    w = innerWidth; h = innerHeight;
+    cv.width = w * d; cv.height = h * d;
+    ctx.setTransform(d, 0, 0, d, 0, 0);
   }
+  size(); addEventListener("resize", size);
+  function burst(x, y, hue) {
+    var n = 42 + Math.random() * 26;
+    for (var i = 0; i < n; i++) {
+      var a = Math.random() * Math.PI * 2, sp = Math.random() * 5.2 + 1.4;
+      parts.push({ x: x, y: y, px: x, py: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, decay: 0.012 + Math.random() * 0.012, hue: hue + (Math.random() * 30 - 15) });
+    }
+  }
+  function launch() {
+    var x = w * (0.15 + Math.random() * 0.7);
+    rockets.push({ x: x, y: h + 10, ty: h * (0.12 + Math.random() * 0.35), vy: -(h * 0.012 + Math.random() * h * 0.004), hue: days[(Math.random() * days.length) | 0] });
+  }
+  burst(w * 0.3, h * 0.3, 280); burst(w * 0.7, h * 0.25, 320); burst(w * 0.5, h * 0.4, 200);
+  var next = 0;
+  function frame(t) {
+    requestAnimationFrame(frame);
+    if (document.hidden) return;
+    ctx.clearRect(0, 0, w, h);
+    ctx.globalCompositeOperation = "lighter";
+    if (t > next) { launch(); if (Math.random() < 0.5) launch(); next = t + 500 + Math.random() * 700; }
+    for (var i = rockets.length - 1; i >= 0; i--) {
+      var r = rockets[i];
+      r.y += r.vy; r.vy *= 0.985;
+      ctx.strokeStyle = "hsl(" + r.hue + " 100% 80%)";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(r.x, r.y); ctx.lineTo(r.x, r.y - r.vy * 3); ctx.stroke();
+      if (r.y <= r.ty || r.vy > -1.2) { burst(r.x, r.y, r.hue); rockets.splice(i, 1); }
+    }
+    for (var j = parts.length - 1; j >= 0; j--) {
+      var p = parts[j];
+      p.px = p.x; p.py = p.y;
+      p.vx *= 0.985; p.vy = p.vy * 0.985 + 0.05;
+      p.x += p.vx; p.y += p.vy;
+      p.life -= p.decay;
+      if (p.life <= 0) { parts.splice(j, 1); continue; }
+      ctx.strokeStyle = "hsla(" + p.hue + " 100% " + (60 + p.life * 25) + "% / " + p.life.toFixed(2) + ")";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(p.px, p.py); ctx.lineTo(p.x, p.y); ctx.stroke();
+    }
+    ctx.globalCompositeOperation = "source-over";
+  }
+  requestAnimationFrame(frame);
 })();
 </script></body></html>`;
 }
