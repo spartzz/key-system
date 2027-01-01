@@ -186,19 +186,23 @@ app.get(["/done", "/done/:n"], limit("done", 30), wrap(async (req, res) => {
 
 // Ticket-based checkpoint return, used when B.Y.P.A.S.S is configured: /done/<tier>/<step>?t=<nonce>
 app.get("/done/:tier/:step", limit("done", 30), wrap(async (req, res) => {
-  const cid = readCookie(req, "cb_cid");
   const tier = tierOf(req.params.tier);
   const step = Number(req.params.step);
-  const nonce = String(req.query.t || "");
+  const rawT = String(req.query.t || "");
+  // The ticket nonce is 40 hex chars. Take the leading part, so extra query text
+  // added by Linkvertise on the return (for example ?hash=...) does not break it.
+  const nonce = (rawT.match(/^[a-f0-9]{40}/) || [""])[0];
   const back = tier ? `#key-${tier}` : "";
   const fail = (why) => { console.warn(`[done] ticket rejected (tier ${req.params.tier}, step ${req.params.step}): ${why}`); return res.redirect(`/?e=verify${back}`); };
-  if (!validCid(cid)) return fail("no session cookie");
   if (!tier) return fail("unknown tier");
   if (!Number.isInteger(step) || step < 1) return fail("bad step");
-  if (!/^[a-f0-9]{30,50}$/.test(nonce)) return fail("missing or malformed ticket");
-  const [row] = await sql`update tickets set used = true where nonce = ${nonce} and cid = ${cid} and tier = ${tier} and step = ${step} and used = false and expires_at > now() returning 1`;
-  if (!row) return fail("ticket already used, expired, or does not match this session");
-  await sql`update progress set done = done + 1 where cid = ${cid} and tier = ${tier} and done = ${step - 1} and done < ${TIERS[tier]}`;
+  if (!nonce) return fail(`missing or malformed ticket (t: ${rawT.slice(0, 80) || "none"})`);
+  // The ticket knows its own session, so the return works even if the browser
+  // lost the cookie or came back on another address (for example the Railway one).
+  const [row] = await sql`update tickets set used = true where nonce = ${nonce} and tier = ${tier} and step = ${step} and used = false and expires_at > now() returning cid`;
+  if (!row) return fail("ticket already used, expired, or not found");
+  res.cookie("cb_cid", row.cid, { httpOnly: true, secure: req.secure, sameSite: "lax", maxAge: 365 * 864e5, path: "/" });
+  await sql`update progress set done = done + 1 where cid = ${row.cid} and tier = ${tier} and done = ${step - 1} and done < ${TIERS[tier]}`;
   res.redirect(`/${back}`);
 }));
 
