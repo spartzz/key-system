@@ -135,7 +135,12 @@ app.post("/api/start", limit("start", 30), wrap(async (req, res) => {
   if (bypassConfigured()) {
     const step = s.done + 1;
     const nonce = randomBytes(20).toString("hex");
-    const base = PUBLIC_URL || `${req.protocol}://${req.get("host")}`;
+    // Proxy copies (for example Cloudflare Pages) send X-Forwarded-Host. Use it so the
+    // Linkvertise return link comes back to the proxy copy, not to this server.
+    const rawFwd = String(req.get("x-forwarded-host") || "").split(",")[0].trim();
+    const fwdHost = /^[A-Za-z0-9.-]+(:\d+)?$/.test(rawFwd) ? rawFwd : "";
+    const proto = String(req.get("x-forwarded-proto") || req.protocol).split(",")[0].trim() || "https";
+    const base = fwdHost ? `${proto}://${fwdHost}` : PUBLIC_URL || `${req.protocol}://${req.get("host")}`;
     const dest = `${base}/done/${tier}/${step}?t=${nonce}`;
     await sql`insert into tickets (nonce, cid, tier, step, expires_at) values (${nonce}, ${cid}, ${tier}, ${step}, now() + interval '25 minutes')`;
     try {

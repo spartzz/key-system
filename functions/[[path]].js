@@ -17,6 +17,12 @@ export async function onRequest(context) {
   const headers = new Headers(request.headers);
   headers.delete("host");
   headers.delete("accept-encoding");
+  // Tell the origin which public address the visitor used (pages.dev).
+  headers.set("x-forwarded-host", url.host);
+  headers.set("x-forwarded-proto", url.protocol.replace(":", ""));
+  // Keep rate limits per visitor, not per Cloudflare edge address.
+  const clientIp = request.headers.get("cf-connecting-ip");
+  if (clientIp) headers.set("x-forwarded-for", clientIp);
 
   const init = { method: request.method, headers, redirect: "manual" };
   if (request.method !== "GET" && request.method !== "HEAD") {
