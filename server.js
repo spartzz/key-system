@@ -135,12 +135,19 @@ app.post("/api/start", limit("start", 30), wrap(async (req, res) => {
   if (bypassConfigured()) {
     const step = s.done + 1;
     const nonce = randomBytes(20).toString("hex");
-    // Proxy copies (for example Cloudflare Pages) send X-Forwarded-Host. Use it so the
+    // Proxy copies (for example Cloudflare Pages) send X-Public-Origin. Use it so the
     // Linkvertise return link comes back to the proxy copy, not to this server.
+    // Railway can replace X-Forwarded-Host with its own address, so the custom header is first.
+    const cleanOrigin = (v) => {
+      try {
+        const u = new URL(String(v || "").trim());
+        return (u.protocol === "https:" || u.protocol === "http:") && /^[A-Za-z0-9.-]+(:\d+)?$/.test(u.host) ? u.origin : "";
+      } catch { return ""; }
+    };
     const rawFwd = String(req.get("x-forwarded-host") || "").split(",")[0].trim();
     const fwdHost = /^[A-Za-z0-9.-]+(:\d+)?$/.test(rawFwd) ? rawFwd : "";
     const proto = String(req.get("x-forwarded-proto") || req.protocol).split(",")[0].trim() || "https";
-    const base = fwdHost ? `${proto}://${fwdHost}` : PUBLIC_URL || `${req.protocol}://${req.get("host")}`;
+    const base = cleanOrigin(req.get("x-public-origin")) || (fwdHost ? `${proto}://${fwdHost}` : "") || cleanOrigin(PUBLIC_URL) || `${req.protocol}://${req.get("host")}`;
     const dest = `${base}/done/${tier}/${step}?t=${nonce}`;
     await sql`insert into tickets (nonce, cid, tier, step, expires_at) values (${nonce}, ${cid}, ${tier}, ${step}, now() + interval '25 minutes')`;
     try {
@@ -149,6 +156,8 @@ app.post("/api/start", limit("start", 30), wrap(async (req, res) => {
         headers: { "c-api-key": BYPASS_KEY, "Content-Type": "application/json" },
         body: JSON.stringify({
           destination_url: dest,
+          // Skip the extra Red-Square gateway page; visitors go straight to the Linkvertise task.
+          gateway: { rs_invisible: true },
           monetization: { provider: "linkvertise", provider_key: LV_USER_ID },
           protection: { honeypot: true, detect_userscripts: true, detect_unicode_userscripts: true, bypass_presets: ["bypass.vip", "bypass.city", "trw-api"], min_completion_seconds: 1 },
         }),

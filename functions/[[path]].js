@@ -20,6 +20,8 @@ export async function onRequest(context) {
   // Tell the origin which public address the visitor used (pages.dev).
   headers.set("x-forwarded-host", url.host);
   headers.set("x-forwarded-proto", url.protocol.replace(":", ""));
+  // Custom header keeps the public address even if Railway replaces X-Forwarded-Host.
+  headers.set("x-public-origin", url.origin);
   // Keep rate limits per visitor, not per Cloudflare edge address.
   const clientIp = request.headers.get("cf-connecting-ip");
   if (clientIp) headers.set("x-forwarded-for", clientIp);
